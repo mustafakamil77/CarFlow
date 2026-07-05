@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models import Q
 
 
 class Region(models.Model):
@@ -38,7 +39,11 @@ class DriverAssignment(models.Model):
         ordering = ["-start_date"]
         indexes = [models.Index(fields=["driver", "car", "active"])]
         constraints = [
-            models.UniqueConstraint(fields=["driver", "car", "active"], name="unique_active_assignment")
+            models.UniqueConstraint(
+                fields=["driver", "car"],
+                condition=Q(active=True),
+                name="unique_active_assignment",
+            )
         ]
 
     def __str__(self):
