@@ -14,6 +14,14 @@ from .views import (
     MaintenanceRequestCompletionDeleteView,
     MaintenanceImageDeleteView,
 )
+from .views_mobile import (
+    BranchMaintenanceMobileView,
+    CentralMaintenanceMobileView,
+    MaintenanceActionAPI,
+    MaintenanceRequestDetailAPI,
+    MaintenanceRequestsFeedAPI,
+    PendingMaintenanceActionAPI,
+)
 
 app_name = "maintenance"
 
@@ -31,4 +39,11 @@ urlpatterns = [
     path("requests/<int:pk>/completion/delete/", MaintenanceRequestCompletionDeleteView.as_view(), name="request_completion_delete"),
     path("requests/<int:pk>/images/upload/", MaintenanceImageUploadView.as_view(), name="image_upload"),
     path("images/<int:pk>/delete/", MaintenanceImageDeleteView.as_view(), name="image_delete"),
+
+    path("mobile/central/", CentralMaintenanceMobileView.as_view(), name="mobile_central"),
+    path("mobile/branch/", BranchMaintenanceMobileView.as_view(), name="mobile_branch"),
+    path("api/mobile/maintenance/feed/", MaintenanceRequestsFeedAPI.as_view(), name="mobile_feed"),
+    path("api/mobile/maintenance/requests/<int:pk>/", MaintenanceRequestDetailAPI.as_view(), name="mobile_detail"),
+    path("api/mobile/maintenance/requests/<int:pk>/<slug:action>/", MaintenanceActionAPI.as_view(), name="mobile_action"),
+    path("api/mobile/maintenance/pending/<int:pk>/<slug:action>/", PendingMaintenanceActionAPI.as_view(), name="mobile_pending_action"),
 ]

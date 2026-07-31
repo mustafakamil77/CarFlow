@@ -100,6 +100,23 @@
     const countEl = document.getElementById("results-count");
     let debounceTimer = null;
     let inFlight = null;
+    const csrftoken = (function () {
+      const meta = document.querySelector("meta[name=csrf-token]");
+      if (meta && meta.getAttribute("content")) return meta.getAttribute("content");
+      const inp = document.querySelector('input[name="csrfmiddlewaretoken"]');
+      if (inp && inp.value) return inp.value;
+      const docCookie = (document.cookie || "").split(";").map(function (s) { return s.trim(); });
+      for (var i = 0; i < docCookie.length; i++) {
+        if (docCookie[i].indexOf("csrftoken=") === 0) {
+          return decodeURIComponent(docCookie[i].slice(10));
+        }
+      }
+      return "";
+    })();
+
+    function csrfSafeMethod(method) {
+      return /^(GET|HEAD|OPTIONS|TRACE)$/.test(method);
+    }
 
     function buildUrlFromForm(extraParams) {
       const url = new URL(window.location.href);
@@ -111,6 +128,104 @@
       }
       url.search = params.toString();
       return url;
+    }
+
+    function toast(message, kind) {
+      const div = document.createElement("div");
+      const color =
+        kind === "success"
+          ? "bg-green-50 border-green-200 text-green-800"
+          : kind === "error"
+          ? "bg-red-50 border-red-200 text-red-800"
+          : "bg-blue-50 border-blue-200 text-blue-800";
+      div.className = `mb-4 rounded-lg border px-4 py-3 text-sm ${color}`;
+      div.textContent = message;
+      const resultsParent = results.parentElement;
+      if (resultsParent) resultsParent.insertBefore(div, results);
+      setTimeout(() => div.remove(), 4200);
+    }
+
+    function updateCount(nextValue) {
+      if (!countEl) return;
+      const asNum = Number(nextValue);
+      countEl.textContent = Number.isFinite(asNum) ? asNum : nextValue;
+    }
+
+    function getRowBy(type, pk) {
+      return results.querySelector(
+        `tr[data-request-row][data-request-type="${type}"][data-pk="${pk}"]`
+      );
+    }
+
+    function removeRow(type, pk, remainingCount) {
+      const row = getRowBy(type, pk);
+      if (row) {
+        row.style.transition = "opacity 200ms ease, transform 200ms ease";
+        row.style.opacity = "0";
+        row.style.transform = "translateY(-4px)";
+        setTimeout(() => {
+          const tbody = document.getElementById("pending-requests-tbody");
+          row.remove();
+          if (remainingCount !== undefined) updateCount(remainingCount);
+          if (tbody && !tbody.querySelector("tr[data-request-row]")) {
+            const empty = document.createElement("tr");
+            empty.innerHTML =
+              '<td class="px-6 py-8 text-center text-slate-500" colspan="8">لا توجد طلبات مطابقة.</td>';
+            tbody.appendChild(empty);
+          }
+        }, 160);
+      } else if (remainingCount !== undefined) {
+        updateCount(remainingCount);
+      }
+    }
+
+    async function runAction(type, pk, verb, payload, confirmMessage) {
+      if (confirmMessage && !window.confirm(confirmMessage)) return false;
+      let actionUrl = "";
+      const params = new URLSearchParams();
+      if (verb === "accept") {
+        actionUrl = `/pending-requests/${encodeURIComponent(type)}/${encodeURIComponent(
+          pk
+        )}/accept/`;
+      } else if (verb === "reject") {
+        actionUrl = `/pending-requests/${encodeURIComponent(type)}/${encodeURIComponent(
+          pk
+        )}/reject/`;
+      } else if (verb === "delete") {
+        actionUrl = `/pending-requests/${encodeURIComponent(type)}/${encodeURIComponent(
+          pk
+        )}/delete/`;
+      }
+      if (!actionUrl) return false;
+      const body = new FormData();
+      if (csrftoken) body.append("csrfmiddlewaretoken", csrftoken);
+      body.append("ajax", "1");
+      if (payload && typeof payload === "object") {
+        for (const [k, v] of Object.entries(payload)) body.append(k, v);
+      }
+
+      try {
+        const resp = await fetch(actionUrl + "?" + params.toString(), {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "X-Requested-With": "XMLHttpRequest" },
+          body,
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.ok) {
+          toast(data.message || "تعذّر تنفيذ الإجراء.", "error");
+          return false;
+        }
+        if (verb === "reject" || verb === "accept" || verb === "delete") {
+          removeRow(type, pk, data.remaining_count);
+        }
+        toast(data.message || "تم تنفيذ الإجراء بنجاح.", "success");
+        return true;
+      } catch (err) {
+        console.error(err);
+        toast("تعذّر الاتصال بالخادم.", "error");
+        return false;
+      }
     }
 
     async function refresh(extraParams) {
@@ -130,7 +245,7 @@
       const data = await resp.json();
 
       results.innerHTML = data.html;
-      countEl.textContent = data.count ?? "";
+      updateCount(data.count);
 
       const cleanUrl = buildUrlFromForm(extraParams || {});
       window.history.replaceState({}, "", cleanUrl.toString());
@@ -154,12 +269,97 @@
     if (q) q.addEventListener("input", onFilterChange);
 
     results.addEventListener("click", function (e) {
-      const link = e.target.closest("a[data-page-link]");
-      if (!link) return;
-      e.preventDefault();
-      const url = new URL(link.href, window.location.origin);
-      const page = url.searchParams.get("page") || "1";
-      refresh({ page });
+      const pageLink = e.target.closest("a[data-page-link]");
+      if (pageLink) {
+        e.preventDefault();
+        const url = new URL(pageLink.href, window.location.origin);
+        const page = url.searchParams.get("page") || "1";
+        refresh({ page });
+        return;
+      }
+
+      const acceptBtn = e.target.closest("button[data-action='accept-final']");
+      if (acceptBtn) {
+        e.preventDefault();
+        const formEl = acceptBtn.closest("form");
+        if (!formEl) return;
+        const row = acceptBtn.closest("tr[data-request-row]");
+        if (!row) return;
+        const type = row.getAttribute("data-request-type");
+        const pk = row.getAttribute("data-pk");
+        runAction(type, pk, "accept", null, "تأكيد الموافقة النهائية؟");
+        return;
+      }
+
+      const deleteBtn = e.target.closest("button[data-action='delete-request']");
+      if (deleteBtn) {
+        e.preventDefault();
+        const formEl = deleteBtn.closest("form");
+        if (!formEl) return;
+        const row = deleteBtn.closest("tr[data-request-row]");
+        if (!row) return;
+        const type = row.getAttribute("data-request-type");
+        const pk = row.getAttribute("data-pk");
+        runAction(type, pk, "delete", null, "تأكيد حذف الطلب نهائياً؟");
+        return;
+      }
+
+      const rejectLink = e.target.closest("a[data-action='reject-ajax']");
+      if (rejectLink) {
+        e.preventDefault();
+        const row = rejectLink.closest("tr[data-request-row]");
+        if (!row) return;
+        const type = row.getAttribute("data-request-type");
+        const pk = row.getAttribute("data-pk");
+        const reason = window.prompt("أدخل سبب الرفض (اختياري):", "");
+        if (reason === null) return;
+        runAction(type, pk, "reject", { rejection_reason: (reason || "").trim() });
+        return;
+      }
+    });
+
+    let pollTimer = null;
+    let pollPage = "1";
+    function startPolling() {
+      stopPolling();
+      pollTimer = window.setInterval(async function () {
+        try {
+          const url = buildUrlFromForm({ ajax: "1", page: pollPage });
+          const resp = await fetch(url.toString(), {
+            method: "GET",
+            credentials: "same-origin",
+            headers: { "X-Requested-With": "XMLHttpRequest" },
+          });
+          if (!resp.ok) return;
+          const data = await resp.json();
+          if (typeof data.count === "number" && data.count !== Number(countEl.textContent || 0)) {
+            results.innerHTML = data.html;
+            updateCount(data.count);
+          } else if (typeof data.html === "string") {
+            const parser = new DOMParser();
+            const newDoc = parser.parseFromString(data.html, "text/html");
+            const newTbody = newDoc.getElementById("pending-requests-tbody");
+            const oldTbody = document.getElementById("pending-requests-tbody");
+            if (newTbody && oldTbody && newTbody.innerHTML !== oldTbody.innerHTML) {
+              oldTbody.innerHTML = newTbody.innerHTML;
+              updateCount(data.count);
+            }
+          }
+        } catch (e) {
+          // ignore transient errors
+        }
+      }, 5000);
+    }
+    function stopPolling() {
+      if (pollTimer) {
+        window.clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }
+    startPolling();
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) stopPolling();
+      else startPolling();
     });
   })();
 </script>

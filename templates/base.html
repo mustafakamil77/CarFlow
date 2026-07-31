@@ -33,6 +33,9 @@ body{font-family:'Inter',sans-serif;background-color:#f3f4f6}
 ::-webkit-scrollbar-thumb:hover{background:#94a3b8}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+{% load l10n %}
+{% csrf_token %}
+<meta name="csrf-token" content="{{ csrf_token }}">
 </head>
 <body class="flex h-[100dvh] md:h-screen overflow-hidden bg-main bg-slate-100">
 <div id="sidebar-backdrop" class="fixed inset-0 bg-black/30 z-30 hidden md:hidden"></div>

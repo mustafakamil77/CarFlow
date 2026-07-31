@@ -14,9 +14,12 @@
           <th class="px-6 py-4" scope="col">إجراءات</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody id="pending-requests-tbody">
         {% for request in pending_requests %}
-          <tr class="bg-white border-b hover:bg-gray-50 transition-colors">
+          <tr class="bg-white border-b hover:bg-gray-50 transition-colors"
+              data-request-row
+              data-request-type="{{ request.get_request_type }}"
+              data-pk="{{ request.pk }}">
             <td class="px-6 py-4 font-medium text-slate-900">
               {{ request.requester_name|default:request.submitter_name|default:"-" }}
               {% if request.requester_contact or request.submitter_contact %}
@@ -75,9 +78,11 @@
                   <form action="{% url 'pending_requests:accept_request' request_type=request.get_request_type pk=request.pk %}"
                         method="post"
                         class="inline"
-                        onsubmit="return confirm('تأكيد الموافقة النهائية؟');">
+                        data-action-form="accept"
+                        onsubmit="return false;">
                     {% csrf_token %}
                     <button type="submit"
+                            data-action="accept-final"
                             class="inline-flex items-center gap-2 rounded-lg bg-green-600 px-3 py-2 text-xs font-medium text-white hover:bg-green-700">
                       <i class="fa-solid fa-check"></i>
                       موافقة نهائية
@@ -85,6 +90,7 @@
                   </form>
                 {% endif %}
                 <a href="{% url 'pending_requests:reject_request' request_type=request.get_request_type pk=request.pk %}"
+                   data-action="reject-ajax"
                    class="inline-flex items-center gap-2 rounded-lg bg-red-600 px-3 py-2 text-xs font-medium text-white hover:bg-red-700">
                   <i class="fa-solid fa-xmark"></i>
                   رفض
@@ -97,9 +103,11 @@
                 <form action="{% url 'pending_requests:delete_request' request_type=request.get_request_type pk=request.pk %}"
                       method="post"
                       class="inline"
-                      onsubmit="return confirm('تأكيد حذف الطلب نهائياً؟');">
+                      data-action-form="delete"
+                      onsubmit="return false;">
                   {% csrf_token %}
                   <button type="submit"
+                          data-action="delete-request"
                           class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">
                     <i class="fa-solid fa-trash"></i>
                     حذف

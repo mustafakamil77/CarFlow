@@ -7,16 +7,42 @@ from fleet.models import Car
 from django import forms as dj_forms
 from django.utils import timezone
 from django.urls import reverse_lazy
-from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.utils.http import url_has_allowed_host_and_scheme
 
 
 from django.db.models import Q
 from accounts.models import Region, Department
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponseForbidden
 from django.template.loader import render_to_string
+from accounts.permissions import (
+    MaintenanceStaffRequiredMixin,
+    CentralMaintenanceAccessMixin,
+    BranchMaintenanceAccessMixin,
+    is_central_only_scope,
+    is_branch_only_scope,
+)
 
-class MaintenanceRequestListView(LoginRequiredMixin, ListView):
+
+def _assert_scope_access_for_object(user, req):
+    """For scoped-only users, verify the request object belongs to their scope.
+
+    Returns None if access is allowed, or an HttpResponseForbidden if not.
+    """
+    if req is None:
+        return None
+    if is_central_only_scope(user) and not req.car_id:
+        return HttpResponseForbidden(
+            "Access denied: central maintenance accounts cannot act on branch maintenance requests."
+        )
+    if is_branch_only_scope(user) and not req.branch_id:
+        return HttpResponseForbidden(
+            "Access denied: branch maintenance accounts cannot act on central car maintenance requests."
+        )
+    return None
+
+
+class MaintenanceRequestListView(CentralMaintenanceAccessMixin, ListView):
     model = MaintenanceRequest
     paginate_by = 20
     template_name = "maintenance/request_list.html"
@@ -205,7 +231,7 @@ class MaintenanceRequestListView(LoginRequiredMixin, ListView):
         return super().render_to_response(context, **response_kwargs)
 
 
-class BranchMaintenanceRequestListView(LoginRequiredMixin, ListView):
+class BranchMaintenanceRequestListView(BranchMaintenanceAccessMixin, ListView):
     model = MaintenanceRequest
     paginate_by = 20
     template_name = "maintenance/branch_request_list.html"
@@ -379,6 +405,17 @@ class MaintenanceRequestDetailView(LoginRequiredMixin, DetailView):
     model = MaintenanceRequest
     template_name = "maintenance/request_detail.html"
 
+    def dispatch(self, request, *args, **kwargs):
+        resp = super().dispatch(request, *args, **kwargs)
+        if hasattr(self, "object"):
+            req = self.object
+            user = request.user
+            if is_central_only_scope(user) and not req.car_id:
+                return HttpResponseForbidden("Access denied: central maintenance users cannot view branch requests.")
+            if is_branch_only_scope(user) and not req.branch_id:
+                return HttpResponseForbidden("Access denied: branch maintenance users cannot view central car requests.")
+        return resp
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         req = self.object
@@ -386,20 +423,25 @@ class MaintenanceRequestDetailView(LoginRequiredMixin, DetailView):
         return context
 
 
-class MaintenanceStaffRequiredMixin(UserPassesTestMixin):
-    def test_func(self):
-        return (
-            self.request.user.is_authenticated
-            and (
-                self.request.user.is_superuser
-                or self.request.user.groups.filter(name__in=["Maintenance Technician", "Fleet Manager", "Manager", "Admin"]).exists()
-            )
-        )
+# Legacy alias for backwards compatibility (code references inside this module
+# now use the shared MaintenanceStaffRequiredMixin from accounts.permissions).
+_LocalMaintenanceStaffRequiredMixin = MaintenanceStaffRequiredMixin
 
 
 class MaintenanceRequestReportView(MaintenanceStaffRequiredMixin, DetailView):
     model = MaintenanceRequest
     template_name = "maintenance/request_report.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        resp = super().dispatch(request, *args, **kwargs)
+        if hasattr(self, "object"):
+            user = request.user
+            req = self.object
+            if is_central_only_scope(user) and not req.car_id:
+                return HttpResponseForbidden("Access denied.")
+            if is_branch_only_scope(user) and not req.branch_id:
+                return HttpResponseForbidden("Access denied.")
+        return resp
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -427,6 +469,14 @@ class MaintenanceRequestCreateView(MaintenanceStaffRequiredMixin, FormView):
     form_class = MaintenanceRequestForm
     template_name = "maintenance/request_create.html"
 
+    def dispatch(self, request, *args, **kwargs):
+        user = request.user
+        if is_branch_only_scope(user):
+            return HttpResponseForbidden(
+                "Access denied: your account cannot create central car maintenance requests."
+            )
+        return super().dispatch(request, *args, **kwargs)
+
     def form_valid(self, form):
         instance = form.save(commit=False)
         instance.created_by = self.request.user if self.request.user.is_authenticated else None
@@ -445,6 +495,11 @@ class MaintenanceRequestCreateForCarView(MaintenanceStaffRequiredMixin, FormView
     template_name = "maintenance/request_create.html"
 
     def dispatch(self, request, *args, **kwargs):
+        user = request.user
+        if is_branch_only_scope(user):
+            return HttpResponseForbidden(
+                "Access denied: your account cannot create central car maintenance requests."
+            )
         self.car = get_object_or_404(Car, pk=kwargs["car_pk"])
         return super().dispatch(request, *args, **kwargs)
 
@@ -478,6 +533,14 @@ class MaintenanceRequestUpdateView(MaintenanceStaffRequiredMixin, UpdateView):
     form_class = MaintenanceRequestEditForm
     template_name = "maintenance/request_edit.html"
 
+    def dispatch(self, request, *args, **kwargs):
+        resp = super().dispatch(request, *args, **kwargs)
+        if hasattr(self, "object"):
+            forbidden = _assert_scope_access_for_object(request.user, self.object)
+            if forbidden:
+                return forbidden
+        return resp
+
     def form_valid(self, form):
         response = super().form_valid(form)
         created_at = form.cleaned_data.get("created_at")
@@ -501,6 +564,9 @@ class MaintenanceRequestDeleteView(MaintenanceStaffRequiredMixin, TemplateView):
 
     def dispatch(self, request, *args, **kwargs):
         self.obj = get_object_or_404(MaintenanceRequest, pk=kwargs["pk"])
+        forbidden = _assert_scope_access_for_object(request.user, self.obj)
+        if forbidden:
+            return forbidden
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
@@ -531,6 +597,9 @@ class MaintenanceRequestCompleteView(MaintenanceStaffRequiredMixin, FormView):
 
     def dispatch(self, request, *args, **kwargs):
         self.obj = get_object_or_404(MaintenanceRequest, pk=kwargs["pk"])
+        forbidden = _assert_scope_access_for_object(request.user, self.obj)
+        if forbidden:
+            return forbidden
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
@@ -583,6 +652,9 @@ class MaintenanceRequestReopenView(MaintenanceStaffRequiredMixin, TemplateView):
 
     def dispatch(self, request, *args, **kwargs):
         self.obj = get_object_or_404(MaintenanceRequest, pk=kwargs["pk"])
+        forbidden = _assert_scope_access_for_object(request.user, self.obj)
+        if forbidden:
+            return forbidden
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
@@ -607,6 +679,9 @@ class MaintenanceRequestCompletionDeleteView(MaintenanceStaffRequiredMixin, Temp
 
     def dispatch(self, request, *args, **kwargs):
         self.obj = get_object_or_404(MaintenanceRequest, pk=kwargs["pk"])
+        forbidden = _assert_scope_access_for_object(request.user, self.obj)
+        if forbidden:
+            return forbidden
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
@@ -634,6 +709,9 @@ class MaintenanceImageDeleteView(MaintenanceStaffRequiredMixin, TemplateView):
 
     def dispatch(self, request, *args, **kwargs):
         self.image = get_object_or_404(MaintenanceImage, pk=kwargs["pk"])
+        forbidden = _assert_scope_access_for_object(request.user, self.image.request)
+        if forbidden:
+            return forbidden
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
@@ -658,6 +736,9 @@ class MaintenanceImageUploadView(MaintenanceStaffRequiredMixin, FormView):
 
     def dispatch(self, request, *args, **kwargs):
         self.request_obj = get_object_or_404(MaintenanceRequest, pk=kwargs["pk"])
+        forbidden = _assert_scope_access_for_object(request.user, self.request_obj)
+        if forbidden:
+            return forbidden
         return super().dispatch(request, *args, **kwargs)
 
     def form_valid(self, form):

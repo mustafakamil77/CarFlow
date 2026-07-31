@@ -1,5 +1,5 @@
 from django.views.generic import ListView, DetailView, View
-from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, Http404, redirect, render
@@ -19,12 +19,37 @@ from fleet.models import CarEvent, CarEventImage
 from maintenance.models import MaintenanceImage
 from django.core.files.base import ContentFile
 import os
+from accounts.permissions import (
+    PendingStaffAccessMixin,
+    is_central_only_scope,
+    is_branch_only_scope,
+)
 
-class StaffRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
-    def test_func(self):
-        return self.request.user.is_staff
 
-class PendingRequestListView(StaffRequiredMixin, ListView):
+def _assert_scope_access_for_pending(user, pending_obj):
+    """Verify scoped-only users can only act on pending reports in their scope.
+
+    Returns None when allowed or HttpResponseForbidden when blocked.
+    """
+    if pending_obj is None:
+        return None
+    car_based = bool(getattr(pending_obj, "car_id", None))
+    branch_based = bool(getattr(pending_obj, "branch_id", None))
+    if is_central_only_scope(user) and branch_based and not car_based:
+        return HttpResponseForbidden(
+            "Access denied: central maintenance accounts cannot act on branch pending requests."
+        )
+    if is_branch_only_scope(user) and car_based and not branch_based:
+        return HttpResponseForbidden(
+            "Access denied: branch maintenance accounts cannot act on central car pending requests."
+        )
+    return None
+
+
+StaffRequiredMixin = PendingStaffAccessMixin
+
+
+class PendingRequestListView(PendingStaffAccessMixin, ListView):
     template_name = "pending_requests/request_list.html"
     context_object_name = "pending_requests"
     paginate_by = 20
@@ -96,6 +121,19 @@ class PendingRequestListView(StaffRequiredMixin, ListView):
         maintenance_requests = PendingMaintenanceReport.objects.select_related(
             "car", "car__region", "car__department", "branch", "branch__region", "branch__department"
         )
+
+        # --- RBAC scope filter for scoped-only accounts ----------------------
+        user = self.request.user
+        if is_central_only_scope(user):
+            # Central-only: car-only + mileage reports (always car-based),
+            # no branch-only reports allowed.
+            maintenance_requests = maintenance_requests.filter(car__isnull=False)
+            # Mileage is always car-based; no extra filter needed.
+        elif is_branch_only_scope(user):
+            # Branch-only: only branch-scoped maintenance reports.
+            maintenance_requests = maintenance_requests.filter(branch__isnull=False)
+            mileage_requests = mileage_requests.none()
+        # ---------------------------------------------------------------------
 
         if filters["type"] == "mileage":
             maintenance_requests = maintenance_requests.none()
@@ -183,6 +221,15 @@ class PendingRequestDetailView(StaffRequiredMixin, DetailView):
     template_name = "pending_requests/request_detail.html"
     context_object_name = "request"
 
+    def dispatch(self, request, *args, **kwargs):
+        resp = super().dispatch(request, *args, **kwargs)
+        obj = getattr(self, "object", None)
+        if obj is not None:
+            forbidden = _assert_scope_access_for_pending(request.user, obj)
+            if forbidden:
+                return forbidden
+        return resp
+
     def get_object(self, queryset=None):
         request_type = self.kwargs.get("request_type")
         pk = self.kwargs.get("pk")
@@ -257,6 +304,16 @@ class AcceptRequestView(StaffRequiredMixin, View):
         else:
             raise Http404("Invalid request type.")
 
+        forbidden = _assert_scope_access_for_pending(request.user, pending_request)
+        if forbidden:
+            return forbidden
+
+        is_ajax = (
+            request.headers.get("x-requested-with") == "XMLHttpRequest"
+            or (request.content_type or "").lower() == "application/json"
+            or (request.POST.get("ajax") or "").strip() == "1"
+        )
+
         with transaction.atomic():
             if request_type == "mileage":
                 vehicle_inspection = VehicleInspection.objects.create(
@@ -295,6 +352,7 @@ class AcceptRequestView(StaffRequiredMixin, View):
                         created_by=request.user,
                         status="new",
                         odometer=pending_request.car.current_mileage,
+                        pending_maintenance_report=pending_request,
                     )
                 else:
                     maintenance_request = MaintenanceRequest.objects.create(
@@ -305,6 +363,7 @@ class AcceptRequestView(StaffRequiredMixin, View):
                         created_by=request.user,
                         status="new",
                         odometer=0,
+                        pending_maintenance_report=pending_request,
                     )
 
                 sources = []
@@ -350,32 +409,116 @@ class AcceptRequestView(StaffRequiredMixin, View):
             )
 
         send_request_status_notification(pending_request, "accepted")
+
+        if is_ajax:
+            remaining = 0
+            try:
+                status_filter = (request.GET.get("status") or "").strip().lower()
+                if not status_filter:
+                    status_filter = "pending"
+                if status_filter in {"pending", "approved", "rejected"}:
+                    mileage_count = PendingMileageReport.objects.filter(status=status_filter).count()
+                    maint_count = PendingMaintenanceReport.objects.filter(status=status_filter).count()
+                    remaining = mileage_count + maint_count
+            except Exception:
+                remaining = 0
+            return JsonResponse({
+                "ok": True,
+                "action": "accepted",
+                "request_type": request_type,
+                "pk": pk,
+                "remaining_count": remaining,
+                "message": "تمت الموافقة النهائية بنجاح.",
+            })
+
         messages.success(request, "تمت الموافقة النهائية بنجاح.")
         return redirect(reverse("pending_requests:request_list"))
 
 class RejectRequestView(StaffRequiredMixin, View):
-    def get(self, request, request_type, pk):
+    def dispatch(self, request, *args, **kwargs):
+        # Pre-load object for scope check before get/post handle
+        resp = super().dispatch(request, *args, **kwargs)
+        if getattr(self, "_scope_checked", False):
+            forbidden = _assert_scope_access_for_pending(request.user, self._scope_checked)
+            if forbidden:
+                return forbidden
+        return resp
+
+    def _load_for_scope(self, request_type, pk, *, require_pending=False):
+        status_q = {"status": "pending"} if require_pending else {}
         if request_type == "mileage":
-            pending_request = get_object_or_404(PendingMileageReport, pk=pk, status="pending")
+            obj = get_object_or_404(PendingMileageReport, pk=pk, **status_q)
         elif request_type == "maintenance":
-            pending_request = get_object_or_404(PendingMaintenanceReport, pk=pk, status="pending")
+            obj = get_object_or_404(PendingMaintenanceReport, pk=pk, **status_q)
         else:
             raise Http404("Invalid request type.")
-        
+        self._scope_checked = obj
+        return obj
+
+    def get(self, request, request_type, pk):
+        pending_request = self._load_for_scope(request_type, pk, require_pending=True)
         form = RejectionForm()
         return render(request, "pending_requests/reject_request.html", {"form": form, "request": pending_request, "request_type": request_type})
 
     def post(self, request, request_type, pk):
+        is_ajax = (
+            request.headers.get("x-requested-with") == "XMLHttpRequest"
+            or (request.content_type or "").lower() == "application/json"
+            or (request.POST.get("ajax") or "").strip() == "1"
+        )
+
+        if is_ajax:
+            rejection_reason = (request.POST.get("rejection_reason") or request.POST.get("reason") or "").strip()
+            with transaction.atomic():
+                pending_request = self._load_for_scope(request_type, pk, require_pending=True)
+                forbidden = _assert_scope_access_for_pending(request.user, pending_request)
+                if forbidden:
+                    return forbidden
+
+                pending_request.status = "rejected"
+                pending_request.rejection_reason = rejection_reason
+                pending_request.rejected_by = request.user
+                pending_request.rejected_at = timezone.now()
+                pending_request.save(update_fields=["status", "rejection_reason", "rejected_by", "rejected_at"])
+
+                RequestLog.objects.create(
+                    request_id=pending_request.pk,
+                    request_type=request_type,
+                    action="rejected",
+                    acted_by=request.user,
+                    details=f"Request for {pending_request.target_display} rejected with reason: {rejection_reason}"
+                )
+                send_request_status_notification(pending_request, "rejected", reason=rejection_reason)
+
+            remaining = 0
+            try:
+                status_filter = (request.GET.get("status") or "").strip().lower()
+                if not status_filter:
+                    status_filter = "pending"
+                if status_filter in {"pending", "approved", "rejected"}:
+                    remaining = (
+                        PendingMileageReport.objects.filter(status=status_filter).count()
+                        + PendingMaintenanceReport.objects.filter(status=status_filter).count()
+                    )
+            except Exception:
+                remaining = 0
+            return JsonResponse({
+                "ok": True,
+                "action": "rejected",
+                "request_type": request_type,
+                "pk": pk,
+                "remaining_count": remaining,
+                "message": "تم رفض الطلب.",
+            })
+
         form = RejectionForm(request.POST)
         if form.is_valid():
             rejection_reason = form.cleaned_data["rejection_reason"]
             with transaction.atomic():
-                if request_type == "mileage":
-                    pending_request = get_object_or_404(PendingMileageReport, pk=pk, status="pending")
-                elif request_type == "maintenance":
-                    pending_request = get_object_or_404(PendingMaintenanceReport, pk=pk, status="pending")
-                else:
-                    raise Http404("Invalid request type.")
+                pending_request = self._load_for_scope(request_type, pk, require_pending=True)
+                forbidden = _assert_scope_access_for_pending(request.user, pending_request)
+                if forbidden:
+                    return forbidden
                 
                 pending_request.status = "rejected"
                 pending_request.rejection_reason = rejection_reason
@@ -388,44 +531,47 @@ class RejectRequestView(StaffRequiredMixin, View):
                     request_type=request_type,
                     action="rejected",
                     acted_by=request.user,
-                    details=f"Request for {pending_request.car.plate_number} rejected with reason: {rejection_reason}"
+                    details=f"Request for {pending_request.target_display} rejected with reason: {rejection_reason}"
                 )
                 send_request_status_notification(pending_request, "rejected", reason=rejection_reason)
             messages.success(request, "تم رفض الطلب.")
             return redirect(reverse("pending_requests:request_list"))
         
         # If form is not valid, re-render the rejection form
-        if request_type == "mileage":
-            pending_request = get_object_or_404(PendingMileageReport, pk=pk, status="pending")
-        elif request_type == "maintenance":
-            pending_request = get_object_or_404(PendingMaintenanceReport, pk=pk, status="pending")
-        else:
-            raise Http404("Invalid request type.")
+        pending_request = self._load_for_scope(request_type, pk, require_pending=True)
         return render(request, "pending_requests/reject_request.html", {"form": form, "request": pending_request, "request_type": request_type})
 
 class EditRequestView(StaffRequiredMixin, View):
-    def get(self, request, request_type, pk):
+    def _load_and_check(self, request, request_type, pk, *, require_pending=True):
+        status_q = {"status": "pending"} if require_pending else {}
         if request_type == "mileage":
-            pending_request = get_object_or_404(PendingMileageReport, pk=pk, status="pending")
-            form = PendingMileageReportForm(instance=pending_request)
+            pending_request = get_object_or_404(PendingMileageReport, pk=pk, **status_q)
         elif request_type == "maintenance":
-            pending_request = get_object_or_404(PendingMaintenanceReport, pk=pk, status="pending")
-            form = PendingMaintenanceReportForm(instance=pending_request)
+            pending_request = get_object_or_404(PendingMaintenanceReport, pk=pk, **status_q)
         else:
             raise Http404("Invalid request type.")
-        
+        forbidden = _assert_scope_access_for_pending(request.user, pending_request)
+        return pending_request, forbidden
+
+    def get(self, request, request_type, pk):
+        pending_request, forbidden = self._load_and_check(request, request_type, pk)
+        if forbidden:
+            return forbidden
+        if request_type == "mileage":
+            form = PendingMileageReportForm(instance=pending_request)
+        else:
+            form = PendingMaintenanceReportForm(instance=pending_request)
         return render(request, "pending_requests/edit_request.html", {"form": form, "request": pending_request, "request_type": request_type})
 
     def post(self, request, request_type, pk):
+        pending_request, forbidden = self._load_and_check(request, request_type, pk)
+        if forbidden:
+            return forbidden
         if request_type == "mileage":
-            pending_request = get_object_or_404(PendingMileageReport, pk=pk, status="pending")
             form = PendingMileageReportForm(request.POST, request.FILES, instance=pending_request)
-        elif request_type == "maintenance":
-            pending_request = get_object_or_404(PendingMaintenanceReport, pk=pk, status="pending")
-            form = PendingMaintenanceReportForm(request.POST, request.FILES, instance=pending_request)
         else:
-            raise Http404("Invalid request type.")
-        
+            form = PendingMaintenanceReportForm(request.POST, request.FILES, instance=pending_request)
+
         if form.is_valid():
             form.save()
             RequestLog.objects.create(
@@ -433,7 +579,7 @@ class EditRequestView(StaffRequiredMixin, View):
                 request_type=request_type,
                 action="edited",
                 acted_by=request.user,
-                details=f"Request for {pending_request.car.plate_number} edited."
+                details=f"Request for {pending_request.target_display} edited."
             )
             messages.success(request, "تم حفظ التعديلات.")
             return redirect(reverse("pending_requests:request_detail", args=[request_type, pk]))
@@ -442,20 +588,54 @@ class EditRequestView(StaffRequiredMixin, View):
 
 class DeleteRequestView(StaffRequiredMixin, View):
     def post(self, request, request_type, pk):
+        is_ajax = (
+            request.headers.get("x-requested-with") == "XMLHttpRequest"
+            or (request.content_type or "").lower() == "application/json"
+            or (request.POST.get("ajax") or "").strip() == "1"
+        )
+
         if request_type == "mileage":
             pending_request = get_object_or_404(PendingMileageReport, pk=pk, status="pending")
         elif request_type == "maintenance":
             pending_request = get_object_or_404(PendingMaintenanceReport, pk=pk, status="pending")
         else:
             raise Http404("Invalid request type.")
-        
+
+        forbidden = _assert_scope_access_for_pending(request.user, pending_request)
+        if forbidden:
+            return forbidden
+
+        display = getattr(pending_request, "target_display", "")
         pending_request.delete()
         RequestLog.objects.create(
             request_id=pk,
             request_type=request_type,
             action="deleted",
             acted_by=request.user,
-            details=f"Request for {pending_request.car.plate_number} deleted."
+            details=f"Request for {display} deleted.",
         )
+
+        if is_ajax:
+            remaining = 0
+            try:
+                status_filter = (request.GET.get("status") or "").strip().lower()
+                if not status_filter:
+                    status_filter = "pending"
+                if status_filter in {"pending", "approved", "rejected"}:
+                    remaining = (
+                        PendingMileageReport.objects.filter(status=status_filter).count()
+                        + PendingMaintenanceReport.objects.filter(status=status_filter).count()
+                    )
+            except Exception:
+                remaining = 0
+            return JsonResponse({
+                "ok": True,
+                "action": "deleted",
+                "request_type": request_type,
+                "pk": pk,
+                "remaining_count": remaining,
+                "message": "تم حذف الطلب.",
+            })
+
         messages.success(request, "تم حذف الطلب.")
         return redirect(reverse("pending_requests:request_list"))

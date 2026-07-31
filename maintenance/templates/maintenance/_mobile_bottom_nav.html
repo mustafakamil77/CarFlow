@@ -1,0 +1,19 @@
+<nav class="fixed bottom-0 inset-x-0 z-40 mx-auto w-full max-w-2xl safe-bottom" aria-label="التنقل الرئيسي">
+    <div class="mx-3 mb-3 rounded-[22px] border border-slate-200 bg-white/95 backdrop-blur shadow-pop grid grid-cols-3 divide-x divide-slate-100">
+        <button data-tab-btn="incoming" class="btn-touch py-3 flex flex-col items-center justify-center gap-1 text-sm font-medium text-slate-500 hover:bg-slate-50 active:bg-slate-100 rounded-tr-[22px] rounded-br-[22px]" aria-current="page">
+            <i class="fa-solid fa-inbox text-lg"></i>
+            <span>الواردة</span>
+            <span data-tab-badge="incoming" class="hidden mt-0.5 text-[11px] rounded-full bg-amber-500 text-white px-2 py-0.5"></span>
+        </button>
+        <button data-tab-btn="active" class="btn-touch py-3 flex flex-col items-center justify-center gap-1 text-sm font-medium text-slate-500 hover:bg-slate-50 active:bg-slate-100">
+            <i class="fa-solid fa-wrench text-lg"></i>
+            <span>النشطة</span>
+            <span data-tab-badge="active" class="hidden mt-0.5 text-[11px] rounded-full bg-brand text-white px-2 py-0.5"></span>
+        </button>
+        <button data-tab-btn="completed" class="btn-touch py-3 flex flex-col items-center justify-center gap-1 text-sm font-medium text-slate-500 hover:bg-slate-50 active:bg-slate-100 rounded-tl-[22px] rounded-bl-[22px]">
+            <i class="fa-solid fa-circle-check text-lg"></i>
+            <span>المكتملة</span>
+            <span data-tab-badge="completed" class="hidden mt-0.5 text-[11px] rounded-full bg-emerald-500 text-white px-2 py-0.5"></span>
+        </button>
+    </div>
+</nav>

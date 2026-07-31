@@ -29,7 +29,7 @@ import arabic_reshaper
 from bidi.algorithm import get_display
 
 from accounts.models import Region
-from fleet.models import Branch, Car, CarAssignment, CarEvent
+from fleet.models import Branch, Car, CarAssignment, CarDocument, CarEvent
 from fuel.models import FuelLog
 from maintenance.models import MaintenanceRequest
 from staff.models import Employee, LeaveRequest
@@ -1128,6 +1128,59 @@ class VehicleQRReportView(TemplateView):
         context["vehicle_types"] = Car.VEHICLE_TYPES if hasattr(Car, 'VEHICLE_TYPES') else [
             ('sedan', 'Sedan'), ('suv', 'SUV'), ('truck', 'Truck'), ('van', 'Van'), ('bus', 'Bus')
         ]
+
+        doc_type_labels_ar = {
+            "license": "رخصة القيادة",
+            "transport_license": "رخصة النقل",
+            "insurance": "التأمين",
+            "inspection": "الفحص الدوري",
+        }
+        doc_type_labels_en = {
+            "license": "License",
+            "transport_license": "Transport License",
+            "insurance": "Insurance",
+            "inspection": "Inspection",
+        }
+
+        today = timezone.localdate()
+        documents = []
+        for doc in self.vehicle.documents.all().order_by("-expiry_date"):
+            if doc.expiry_date:
+                days_left = (doc.expiry_date - today).days
+                if days_left < 0:
+                    status_key = "expired"
+                    status_label_ar = "منتهي"
+                    status_label_en = "Expired"
+                elif days_left <= 30:
+                    status_key = "expiring_soon"
+                    status_label_ar = f"ينتهي خلال {days_left} يوم"
+                    status_label_en = f"Expires in {days_left} days"
+                else:
+                    status_key = "valid"
+                    status_label_ar = "ساري"
+                    status_label_en = "Valid"
+            else:
+                days_left = None
+                status_key = "unknown"
+                status_label_ar = "غير محدد"
+                status_label_en = "Not specified"
+
+            documents.append({
+                "id": doc.id,
+                "document_type": doc.document_type,
+                "document_type_label_ar": doc_type_labels_ar.get(doc.document_type, doc.document_type),
+                "document_type_label_en": doc_type_labels_en.get(doc.document_type, doc.document_type),
+                "number": doc.number,
+                "issue_date": doc.issue_date.strftime("%Y/%m/%d") if doc.issue_date else "-",
+                "expiry_date": doc.expiry_date.strftime("%Y/%m/%d") if doc.expiry_date else "-",
+                "image_url": doc.image.url if doc.image else "",
+                "status_key": status_key,
+                "status_label_ar": status_label_ar,
+                "status_label_en": status_label_en,
+                "days_left": days_left,
+            })
+
+        context["documents"] = documents
         return context
 
 
@@ -1201,8 +1254,8 @@ class QRSubmitMaintenanceView(View):
             return JsonResponse({'error': 'Invalid token'}, status=404)
 
         description = request.POST.get('description', '').strip()
-        if len(description) < 20 or len(description) > 1000:
-            return JsonResponse({'error': 'Description must be between 20 and 1000 characters'}, status=400)
+        if len(description) < 4 or len(description) > 1000:
+            return JsonResponse({'error': 'Description must be between 4 and 1000 characters'}, status=400)
             
         images = request.FILES.getlist('images')
         if len(images) < 1 or len(images) > 10:
@@ -1255,8 +1308,8 @@ class QRSubmitBranchMaintenanceView(View):
             return JsonResponse({"error": "Invalid token"}, status=404)
 
         description = request.POST.get("description", "").strip()
-        if len(description) < 20 or len(description) > 1000:
-            return JsonResponse({"error": "Description must be between 20 and 1000 characters"}, status=400)
+        if len(description) < 4 or len(description) > 1000:
+            return JsonResponse({"error": "Description must be between 4 and 1000 characters"}, status=400)
 
         images = request.FILES.getlist("images")
         if len(images) < 1 or len(images) > 10:

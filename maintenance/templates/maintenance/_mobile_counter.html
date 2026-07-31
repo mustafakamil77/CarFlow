@@ -1,0 +1,14 @@
+<div id="{{ id|default:"" }}"
+     data-counter-role="{{ id|default:"" }}"
+     class="btn-touch rounded-2xl border border-slate-100 bg-gradient-to-br {{ tone|default:"from-brand to-brand-700" }} text-white shadow-card p-3 flex items-center gap-3 cursor-pointer"
+     role="button"
+     tabindex="0"
+     aria-label="{{ label|default:"الطلبات" }}">
+    <div class="h-10 w-10 shrink-0 rounded-2xl bg-white/15 flex items-center justify-center">
+        <i class="fa-solid {{ icon|default:"fa-inbox" }}"></i>
+    </div>
+    <div class="min-w-0 flex-1">
+        <div class="text-[11px] text-white/85">{{ label|default:"الطلبات" }}</div>
+        <div class="text-xl font-bold leading-none mt-1" data-count>{{ count|default:0 }}</div>
+    </div>
+</div>

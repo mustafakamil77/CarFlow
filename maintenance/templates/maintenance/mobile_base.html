@@ -1,0 +1,108 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#1e293b" />
+    <title>{% block page_title %}إدارة الصيانة{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            DEFAULT: '#2563eb',
+                            600: '#1d4ed8',
+                            700: '#1e40af',
+                        },
+                        success: '#16a34a',
+                        warning: '#f59e0b',
+                        danger:  '#dc2626',
+                        muted:   '#64748b',
+                    },
+                    fontFamily: {
+                        sans: ['ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Tahoma', 'Arial', 'sans-serif']
+                    },
+                    boxShadow: {
+                        card: '0 1px 2px rgba(15,23,42,0.06), 0 1px 3px rgba(15,23,42,0.08)',
+                        pop:  '0 8px 24px rgba(15,23,42,0.16), 0 2px 6px rgba(15,23,42,0.08)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body { height: 100%; }
+        body { background: #f1f5f9; -webkit-tap-highlight-color: transparent; }
+        .safe-top { padding-top: env(safe-area-inset-top, 0); }
+        .safe-bottom { padding-bottom: calc(env(safe-area-inset-bottom, 0) + 80px); }
+        .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        .btn-touch { min-height: 48px; min-width: 48px; }
+        .fade-in { animation: fadeIn 0.18s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none;} }
+        .slide-up { animation: slideUp 0.22s ease-out; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(24px);} to { opacity: 1; transform: none;} }
+    </style>
+</head>
+<body class="text-slate-800">
+    <div id="app" class="min-h-screen flex flex-col max-w-2xl mx-auto bg-white shadow-card">
+        {% block top_bar %}{% endblock %}
+        <main class="flex-1 flex flex-col safe-bottom">
+            {% block content %}{% endblock %}
+        </main>
+        {% block bottom_nav %}{% endblock %}
+        <div id="globalToast" class="hidden fixed top-safe left-1/2 -translate-x-1/2 z-[80] px-4 safe-top mt-3">
+            <div class="px-4 py-3 rounded-2xl shadow-pop text-sm font-medium bg-slate-900 text-white"></div>
+        </div>
+    </div>
+    <script>
+        window.MM = {
+            csrfToken: '{{ csrf_token }}',
+            user: {{ user_name_json|default:'""'|safe }},
+            scope: '{{ scope|default:"central" }}',
+            endpoints: {
+                feed:         '{% url "maintenance:mobile_feed" %}',
+                detail:       '{% url "maintenance:mobile_detail" pk=0 %}'.replace('/0/', '/__ID__/'),
+                action:       '{% url "maintenance:mobile_action" pk=0 action="noop" %}'.replace('/0/noop/', '/__ID__/__ACTION__/'),
+                pendingAction:'{% url "maintenance:mobile_pending_action" pk=0 action="noop" %}'.replace('/0/noop/', '/__ID__/__ACTION__/'),
+            },
+            incomingCount: {{ incoming_count|default:0 }},
+            activeCount:   {{ active_count|default:0 }},
+            completedCount:{{ completed_count|default:0 }},
+        };
+        window.toast = function(message, kind){
+            var el = document.getElementById('globalToast');
+            var inner = el.firstElementChild;
+            inner.textContent = message;
+            inner.className = 'px-4 py-3 rounded-2xl shadow-pop text-sm font-medium ' +
+                (kind === 'error' ? 'bg-rose-600 text-white' :
+                 kind === 'success' ? 'bg-emerald-600 text-white' :
+                                       'bg-slate-900 text-white');
+            el.classList.remove('hidden');
+            clearTimeout(window.__toastT);
+            window.__toastT = setTimeout(function(){ el.classList.add('hidden'); }, 2600);
+        };
+        window.requestJson = function(url, options){
+            var init = options || {};
+            init.headers = Object.assign({'X-CSRFToken': window.MM.csrfToken, 'Accept': 'application/json'}, init.headers || {});
+            return fetch(url, init).then(function(r){ return r.json().catch(function(){ return {ok: false, message: 'خطأ في الشبكة.'}; }); });
+        };
+        window.buildMapsUrl = function(target){
+            if(!target) return '';
+            if(target.lat && target.lng){
+                return 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(target.lat + ',' + target.lng);
+            }
+            var q = [target.label, target.address, target.region].filter(Boolean).join('، ');
+            if(!q) return '';
+            return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+        };
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

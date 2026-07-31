@@ -11,6 +11,7 @@ class MaintenanceRequest(models.Model):
         ("approved", "Approved"),
         ("in_progress", "In Progress"),
         ("completed", "Completed"),
+        ("rejected", "Rejected"),
     ]
 
     car = models.ForeignKey(
@@ -62,6 +63,36 @@ class MaintenanceRequest(models.Model):
     completion_comment = models.TextField(blank=True)
 
     completed_at = models.DateTimeField(null=True, blank=True)
+
+    rejection_reason = models.TextField(blank=True)
+
+    rejected_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="rejected_maintenance_requests",
+    )
+
+    rejected_at = models.DateTimeField(null=True, blank=True)
+
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="approved_maintenance_requests",
+    )
+
+    approved_at = models.DateTimeField(null=True, blank=True)
+
+    pending_maintenance_report = models.OneToOneField(
+        "pending_requests.PendingMaintenanceReport",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="maintenance_request",
+    )
 
     class Meta:
         constraints = [
@@ -119,6 +150,45 @@ class MaintenanceRequest(models.Model):
         if self.status == "in_progress":
             return "in_progress"
         return "scheduled"
+
+
+class MaintenanceActionAudit(models.Model):
+    ACTION_CHOICES = [
+        ("approve", "Approve"),
+        ("reject", "Reject"),
+        ("start", "Start Progress"),
+        ("complete", "Complete"),
+        ("reopen", "Reopen"),
+    ]
+
+    request = models.ForeignKey(
+        MaintenanceRequest,
+        on_delete=models.CASCADE,
+        related_name="audit_logs",
+    )
+    action = models.CharField(max_length=20, choices=ACTION_CHOICES, db_index=True)
+    performed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="maintenance_audit_actions",
+    )
+    performed_at = models.DateTimeField(default=timezone.now, db_index=True)
+    notes = models.TextField(blank=True)
+    previous_status = models.CharField(max_length=20, blank=True)
+    new_status = models.CharField(max_length=20, blank=True)
+
+    class Meta:
+        ordering = ["-performed_at"]
+        indexes = [
+            models.Index(fields=["request", "-performed_at"]),
+            models.Index(fields=["performed_by", "-performed_at"]),
+        ]
+
+    def __str__(self):
+        return f"{self.request_id} - {self.action} @ {self.performed_at}"
+
 
 class MaintenanceCategory(models.Model):
     name = models.CharField(max_length=100, unique=True)

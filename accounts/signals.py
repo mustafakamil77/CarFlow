@@ -38,7 +38,15 @@ _validators_attached = False
 
 
 def ensure_role_groups():
-    roles = ["Admin", "Manager", "Driver"]
+    roles = [
+        "Admin",
+        "Manager",
+        "Driver",
+        "Maintenance Technician",
+        "Maintenance Manager",
+        "Branch Maintenance Manager",
+        "Central Maintenance Admin",
+    ]
     for name in roles:
         Group.objects.get_or_create(name=name)
 
