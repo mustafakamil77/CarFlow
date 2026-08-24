@@ -67,6 +67,7 @@
         window.location.hash = "#/" + tab;
         qsa('[data-tab-btn]').forEach(function(btn){
             var active = btn.getAttribute('data-tab-btn') === tab;
+            if (active){ btn.setAttribute('data-tab-active','true'); } else { btn.removeAttribute('data-tab-active'); }
             btn.classList.toggle('!text-slate-900', active);
             btn.classList.toggle('!text-slate-500', !active);
             btn.classList.toggle('bg-slate-100', active);
@@ -122,55 +123,42 @@
         var li = document.createElement('li');
         var meta = statusMeta(item.status);
         var targetKindIcon = item.target && item.target.kind === "branch" ? "fa-store" : "fa-car";
-        var targetKindLabel = item.target && item.target.kind === "branch" ? "الفرع" : "السيارة";
         var targetLabel = item.target && item.target.label ? item.target.label : "—";
-        var targetSub = item.target && item.target.subtitle ? item.target.subtitle : "";
-        var region = item.target && item.target.region ? item.target.region : "";
         var client = item.client || {};
-        var dept = item.target && item.target.department ? item.target.department : "";
 
-        li.className = "rounded-2xl bg-white border border-slate-100 shadow-card overflow-hidden fade-in";
+        li.className = "rounded-xl bg-white border border-slate-200 overflow-hidden fade-in";
         li.innerHTML =
-        '<article class="p-4">' +
-          '<div class="flex items-start justify-between gap-3">' +
+        '<article class="p-3">' +
+          '<div class="flex items-start justify-between gap-2">' +
             '<div class="min-w-0 flex-1">' +
               '<div class="flex flex-wrap items-center gap-2">' +
-                '<span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold border ' + meta.tone + '">' +
-                  '<span class="h-2 w-2 rounded-full ' + meta.dot + '"></span>' +
+                '<span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold border ' + meta.tone + '">' +
+                  '<span class="h-1.5 w-1.5 rounded-full ' + meta.dot + '"></span>' +
                   '<span>' + meta.label + '</span>' +
                 '</span>' +
                 '<span class="text-[11px] text-muted inline-flex items-center gap-1">' +
                     '<i class="fa-regular fa-clock text-[10px]"></i>' + formatDate(item.created_at) +
                 '</span>' +
               '</div>' +
-              '<h3 class="mt-2 font-bold text-slate-900 line-clamp-2">' + (item.title || "طلب صيانة") + '</h3>' +
+              '<h3 class="mt-1.5 font-semibold text-slate-900 line-clamp-2 text-[15px] leading-snug">' + (item.title || "طلب صيانة") + '</h3>' +
             '</div>' +
-            '<div class="shrink-0 h-11 w-11 rounded-2xl bg-slate-50 border border-slate-100 text-brand inline-flex items-center justify-center">' +
-                '<i class="fa-solid ' + targetKindIcon + '"></i>' +
-            '</div>' +
-          '</div>' +
-          '<p class="mt-2 text-sm text-slate-600 line-clamp-3 leading-7">' + (item.description || "لا يوجد وصف.") + '</p>' +
-          '<div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[13px]">' +
-            '<div class="rounded-xl bg-slate-50 border border-slate-100 px-3 py-2 min-w-0">' +
-              '<div class="text-[11px] text-muted">' + targetKindLabel + '</div>' +
-              '<div class="font-semibold text-slate-800 truncate">' + targetLabel + '</div>' +
-              (targetSub ? '<div class="text-[11px] text-slate-500 truncate">'+targetSub+'</div>' : '') +
-            '</div>' +
-            '<div class="rounded-xl bg-slate-50 border border-slate-100 px-3 py-2 min-w-0">' +
-              '<div class="text-[11px] text-muted">العميل / المسؤول</div>' +
-              '<div class="font-semibold text-slate-800 truncate">' + (client.name || "—") + '</div>' +
-              (client.phone ? '<a href="tel:' + client.phone + '" class="mt-0.5 text-[12px] text-brand inline-flex items-center gap-1 min-h-[24px]"><i class="fa-solid fa-phone"></i>' + client.phone + '</a>' : '') +
+            '<div class="shrink-0 h-8 w-8 rounded-lg bg-slate-100 text-brand inline-flex items-center justify-center">' +
+                '<i class="fa-solid ' + targetKindIcon + ' text-sm"></i>' +
             '</div>' +
           '</div>' +
-          '<div class="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-muted">' +
-              (region ? '<span class="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200 px-2.5 py-1"><i class="fa-solid fa-location-dot text-rose-500"></i>'+ region +'</span>' : '') +
-              (dept ? '<span class="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200 px-2.5 py-1"><i class="fa-solid fa-building text-brand"></i>'+ dept +'</span>' : '') +
-              (item.odometer ? '<span class="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200 px-2.5 py-1"><i class="fa-solid fa-gauge text-slate-500"></i>' + (Number(item.odometer).toLocaleString("en-US")) + ' كم</span>' : '') +
-              (item.images && item.images.length ? '<span class="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200 px-2.5 py-1"><i class="fa-solid fa-camera text-indigo-500"></i>' + item.images.length + ' صورة</span>' : '') +
-              '<span class="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200 px-2.5 py-1"><i class="fa-solid fa-calendar-day text-slate-500"></i>مدّة: ' + item.days_in_maintenance + ' يوم</span>' +
+          '<div class="mt-2 text-sm text-slate-700 line-clamp-2 leading-relaxed">' + (item.description || "") + '</div>' +
+          '<div class="mt-2.5 flex items-center justify-between gap-2 text-xs">' +
+            '<div class="min-w-0 flex items-center gap-1.5 text-slate-600">' +
+              '<i class="fa-solid ' + targetKindIcon + ' text-muted text-[11px]"></i>' +
+              '<span class="truncate font-medium">' + targetLabel + '</span>' +
+            '</div>' +
+            '<div class="shrink-0 inline-flex items-center gap-2 text-muted">' +
+              (item.images && item.images.length ? '<span class="inline-flex items-center gap-1"><i class="fa-solid fa-camera text-[11px]"></i>'+ item.images.length +'</span>' : '') +
+              (item.odometer ? '<span class="inline-flex items-center gap-1"><i class="fa-solid fa-gauge text-[11px]"></i>' + (Number(item.odometer).toLocaleString("en-US")) + ' كم</span>' : '') +
+            '</div>' +
           '</div>' +
         '</article>' +
-        '<div class="px-4 pb-4 flex items-stretch gap-2" data-feed-actions></div>';
+        '<div class="px-3 pb-3 flex items-stretch gap-2" data-feed-actions></div>';
 
         li.setAttribute('data-request-id', item.id);
         li.addEventListener('click', function(e){
@@ -185,18 +173,18 @@
     function renderQuickActions(container, item, compact){
         container.innerHTML = "";
         var primaryClass = compact
-            ? "btn-touch flex-1 h-12 rounded-2xl text-sm font-semibold inline-flex items-center justify-center gap-1.5"
-            : "btn-touch min-h-[56px] flex-1 rounded-2xl text-sm font-semibold inline-flex items-center justify-center gap-2";
+            ? "flex-1 h-11 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1"
+            : "min-h-[52px] flex-1 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2";
         if (item.status === "new"){
             var approve = document.createElement('button');
             approve.setAttribute('data-action', 'approve');
-            approve.className = primaryClass + " bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-700 text-white";
-            approve.innerHTML = '<i class="fa-solid fa-circle-check"></i><span>موافقة</span>';
+            approve.className = primaryClass + " bg-emerald-600 text-white";
+            approve.innerHTML = '<i class="fa-solid fa-check"></i><span>موافقة</span>';
             approve.addEventListener('click', function(ev){ ev.stopPropagation(); actionApprove(item.id); });
 
             var reject = document.createElement('button');
             reject.setAttribute('data-action', 'reject');
-            reject.className = primaryClass + " bg-rose-600 hover:bg-rose-700 active:bg-rose-700 text-white";
+            reject.className = primaryClass + " bg-rose-600 text-white";
             reject.innerHTML = '<i class="fa-solid fa-ban"></i><span>رفض</span>';
             reject.addEventListener('click', function(ev){ ev.stopPropagation(); openRejectModal(item); });
 
@@ -205,13 +193,13 @@
         } else if (item.status === "approved"){
             var start = document.createElement('button');
             start.setAttribute('data-action','start');
-            start.className = primaryClass + " bg-brand hover:bg-brand-700 active:bg-brand-700 text-white";
+            start.className = primaryClass + " bg-brand text-white";
             start.innerHTML = '<i class="fa-solid fa-play"></i><span>بدء التنفيذ</span>';
             start.addEventListener('click', function(ev){ ev.stopPropagation(); actionStart(item.id); });
 
             var reject = document.createElement('button');
             reject.setAttribute('data-action','reject');
-            reject.className = primaryClass + " border border-slate-200 text-rose-600 bg-white hover:bg-rose-50 active:bg-rose-50";
+            reject.className = primaryClass + " border border-slate-200 text-rose-600 bg-white";
             reject.innerHTML = '<i class="fa-solid fa-ban"></i><span>رفض</span>';
             reject.addEventListener('click', function(ev){ ev.stopPropagation(); openRejectModal(item); });
 
@@ -220,28 +208,28 @@
         } else if (item.status === "in_progress"){
             var complete = document.createElement('button');
             complete.setAttribute('data-action','complete');
-            complete.className = primaryClass + " bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-700 text-white";
-            complete.innerHTML = '<i class="fa-solid fa-check-double"></i><span>إكمال الصيانة</span>';
+            complete.className = primaryClass + " bg-emerald-600 text-white";
+            complete.innerHTML = '<i class="fa-solid fa-check-double"></i><span>إكمال</span>';
             complete.addEventListener('click', function(ev){ ev.stopPropagation(); openCompleteModal(item); });
 
             var details = document.createElement('button');
             details.setAttribute('data-action','details');
-            details.className = primaryClass + " border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 active:bg-slate-50";
-            details.innerHTML = '<i class="fa-solid fa-eye"></i><span>التفاصيل</span>';
+            details.className = primaryClass + " border border-slate-200 text-slate-700 bg-white";
+            details.innerHTML = '<i class="fa-solid fa-eye"></i><span>تفاصيل</span>';
             details.addEventListener('click', function(ev){ ev.stopPropagation(); openDetail(item.id); });
             container.appendChild(complete);
             container.appendChild(details);
         } else {
             var reopen = document.createElement('button');
             reopen.setAttribute('data-action','reopen');
-            reopen.className = primaryClass + " bg-brand hover:bg-brand-700 active:bg-brand-700 text-white";
+            reopen.className = primaryClass + " bg-brand text-white";
             reopen.innerHTML = '<i class="fa-solid fa-rotate-right"></i><span>إعادة فتح</span>';
             reopen.addEventListener('click', function(ev){ ev.stopPropagation(); actionReopen(item.id); });
 
             var details = document.createElement('button');
             details.setAttribute('data-action','details');
-            details.className = primaryClass + " border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 active:bg-slate-50";
-            details.innerHTML = '<i class="fa-solid fa-eye"></i><span>التفاصيل</span>';
+            details.className = primaryClass + " border border-slate-200 text-slate-700 bg-white";
+            details.innerHTML = '<i class="fa-solid fa-eye"></i><span>تفاصيل</span>';
             details.addEventListener('click', function(ev){ ev.stopPropagation(); openDetail(item.id); });
             container.appendChild(reopen);
             container.appendChild(details);
@@ -259,7 +247,7 @@
             renderDetail(cached);
             return Promise.resolve({ ok: true, item: cached });
         }
-        var url = window.MM.endpoints.detail.replace('__ID__', id);
+        var url = window.MM.endpoints.detail.replace('999999', id);
         qs('#detailTitle').textContent = "جاري تحميل التفاصيل…";
         return window.requestJson(url + "?scope=" + window.MM.scope).then(function(resp){
             if (!resp.ok){
@@ -472,10 +460,10 @@
         var bodyPk = id;
         if (isPendingId(id)){
             var pk = extractPendingPk(id);
-            url = window.MM.endpoints.pendingAction.replace('__ID__', pk).replace('__ACTION__', name);
+            url = window.MM.endpoints.pendingAction.replace('999999', pk).replace('ACTIONX', name);
             bodyPk = pk;
         } else {
-            url = window.MM.endpoints.action.replace('__ID__', id).replace('__ACTION__', name);
+            url = window.MM.endpoints.action.replace('999999', id).replace('ACTIONX', name);
         }
         return window.requestJson(url, {
             method: 'POST',
@@ -661,6 +649,7 @@
         // Set initial active tab style
         qsa('[data-tab-btn]').forEach(function(btn){
             var active = btn.getAttribute('data-tab-btn') === state.tab;
+            if (active){ btn.setAttribute('data-tab-active','true'); } else { btn.removeAttribute('data-tab-active'); }
             btn.classList.toggle('!text-slate-900', active);
             btn.classList.toggle('!text-slate-500', !active);
             btn.classList.toggle('bg-slate-100', active);

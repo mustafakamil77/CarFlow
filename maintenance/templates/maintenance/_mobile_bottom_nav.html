@@ -1,0 +1,21 @@
+<nav class="fixed bottom-0 inset-x-0 z-20 safe-bottom">
+    <div class="max-w-2xl mx-auto bg-white border-t border-slate-200">
+        <div class="grid grid-cols-3">
+            <button type="button" data-tab-btn="incoming" class="relative py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-500 data-[tab-active=true]:text-amber-600 data-[tab-active=true]:bg-amber-50 transition-colors">
+                <i class="fa-solid fa-inbox text-base"></i>
+                <span class="text-[11px] font-medium">الواردة</span>
+                <span data-tab-badge="incoming" class="absolute top-1 left-1/2 -translate-x-5 inline-flex items-center justify-center min-w-[18px] h-[18px] rounded-full bg-amber-500 text-white text-[10px] font-bold px-1 {% if not incoming_count %}hidden{% endif %}">{{ incoming_count|default:0 }}</span>
+            </button>
+            <button type="button" data-tab-btn="active" class="relative py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-500 {% if active_scope == "branch" %}data-[tab-active=true]:text-indigo-600 data-[tab-active=true]:bg-indigo-50{% else %}data-[tab-active=true]:text-brand data-[tab-active=true]:bg-blue-50{% endif %} transition-colors">
+                <i class="fa-solid fa-wrench text-base"></i>
+                <span class="text-[11px] font-medium">النشطة</span>
+                <span data-tab-badge="active" class="absolute top-1 left-1/2 -translate-x-5 inline-flex items-center justify-center min-w-[18px] h-[18px] rounded-full {% if active_scope == "branch" %}bg-indigo-600{% else %}bg-brand{% endif %} text-white text-[10px] font-bold px-1 {% if not active_count %}hidden{% endif %}">{{ active_count|default:0 }}</span>
+            </button>
+            <button type="button" data-tab-btn="completed" class="relative py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-500 data-[tab-active=true]:text-emerald-600 data-[tab-active=true]:bg-emerald-50 transition-colors">
+                <i class="fa-solid fa-circle-check text-base"></i>
+                <span class="text-[11px] font-medium">المكتملة</span>
+                <span data-tab-badge="completed" class="absolute top-1 left-1/2 -translate-x-5 inline-flex items-center justify-center min-w-[18px] h-[18px] rounded-full bg-emerald-600 text-white text-[10px] font-bold px-1 {% if not completed_count %}hidden{% endif %}">{{ completed_count|default:0 }}</span>
+            </button>
+        </div>
+    </div>
+</nav>

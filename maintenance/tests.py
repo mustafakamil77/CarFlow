@@ -155,7 +155,7 @@ class MobileCentralMaintenanceFlowTests(TestCase):
         self.assertContains(resp, "id=\"feedList\"")
         self.assertContains(resp, "data-tab-btn=\"incoming\"")
         self.assertContains(resp, '/api/mobile/maintenance/feed/')
-        self.assertContains(resp, "مسؤول الصيانة")
+        self.assertContains(resp, "الصيانة المركزية")
 
     def test_central_page_requires_login(self):
         resp = self.client.get(reverse("maintenance:mobile_central"))
@@ -380,7 +380,7 @@ class MobileCentralMaintenanceFlowTests(TestCase):
         self.client.force_login(self.branch_user)
         resp = self.client.get(reverse("maintenance:mobile_branch"))
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "مسؤول صيانة الفرع")
+        self.assertContains(resp, "صيانة الفروع")
 
         url = reverse("maintenance:mobile_feed")
         feed = self.client.get(f"{url}?scope=branch&tab=incoming&page=1").json()

@@ -1,60 +1,54 @@
 {% extends "maintenance/mobile_base.html" %}{% load static %}
-{% block page_title %}إدارة الصيانة المركزية{% endblock %}
+{% block page_title %}الصيانة المركزية{% endblock %}
 
 {% block top_bar %}
-<header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 safe-top">
-    <div class="px-4 py-3 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
-            <div class="h-11 w-11 shrink-0 rounded-2xl bg-gradient-to-br from-brand to-brand-700 text-white flex items-center justify-center shadow-card">
-                <i class="fa-solid fa-gears text-lg"></i>
+<header class="sticky top-0 z-30 bg-white border-b border-slate-200 safe-top">
+    <div class="px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="h-9 w-9 shrink-0 rounded-lg bg-brand text-white flex items-center justify-center">
+                <i class="fa-solid fa-car"></i>
             </div>
             <div class="min-w-0">
-                <div class="text-xs text-muted">مرحباً،</div>
-                <div class="font-semibold text-slate-900 truncate">{{ user_name|default:"مسؤول الصيانة المركزي" }}</div>
-                <div class="sr-only">مسؤول الصيانة</div>
+                <div class="font-semibold text-slate-900 truncate text-base">الصيانة المركزية</div>
+                <div class="text-xs text-muted truncate">{{ user_name|default:"" }}</div>
             </div>
         </div>
-        <a href="{% url 'maintenance:request_list' %}" class="btn-touch inline-flex items-center justify-center rounded-2xl border border-slate-200 text-slate-600 hover:bg-slate-50 active:bg-slate-100 w-11 h-11" aria-label="القائمة الكاملة">
-            <i class="fa-solid fa-table-list"></i>
+        <a href="{% url 'maintenance:request_list' %}" class="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-500" aria-label="القائمة الكاملة">
+            <i class="fa-solid fa-table-list text-sm"></i>
         </a>
     </div>
     <div class="px-4 pb-3">
         <div class="relative">
-            <i class="fa-solid fa-magnifying-glass absolute right-3 top-1/2 -translate-y-1/2 text-muted text-sm"></i>
-            <input id="feedSearch" type="search" inputmode="search" placeholder="ابحث برقم اللوحة، عنوان الطلب، الوصف…"
-                class="w-full h-12 pr-10 pl-4 rounded-2xl bg-slate-100 text-sm placeholder:text-muted outline-none focus:ring-2 focus:ring-brand/30 focus:bg-white border border-transparent focus:border-brand/40 transition-all" />
+            <i class="fa-solid fa-magnifying-glass absolute right-3 top-1/2 -translate-y-1/2 text-muted text-xs"></i>
+            <input id="feedSearch" type="search" placeholder="بحث…"
+                class="w-full h-10 pr-9 pl-3 rounded-lg bg-slate-100 text-sm placeholder:text-muted outline-none focus:ring-2 focus:ring-brand/30" />
         </div>
-    </div>
-    <div class="grid grid-cols-3 gap-3 px-4 pb-3">
-        {% include "maintenance/_mobile_counter.html" with label="الطلبات الواردة" count=incoming_count icon="fa-inbox" tone="from-amber-500 to-amber-600" id="counterIncoming" %}
-        {% include "maintenance/_mobile_counter.html" with label="الطلبات النشطة" count=active_count   icon="fa-wrench" tone="from-brand to-brand-700" id="counterActive" %}
-        {% include "maintenance/_mobile_counter.html" with label="الطلبات المكتملة" count=completed_count icon="fa-circle-check" tone="from-emerald-500 to-emerald-600" id="counterCompleted" %}
     </div>
 </header>
 {% endblock %}
 
 {% block content %}
-<section id="feed" class="flex-1 px-4 pt-3 pb-4 overflow-y-auto scrollbar-hide">
-    <div id="feedStatus" class="hidden mt-20 text-center text-sm text-muted fade-in">
-        <i class="fa-solid fa-circle-notch fa-spin mb-3 block text-2xl text-brand"></i>
-        <div>جاري تحميل الطلبات…</div>
+<section id="feed" class="flex-1 px-3 pt-3 overflow-y-auto scrollbar-hide">
+    <div id="feedStatus" class="hidden mt-16 text-center text-sm text-muted">
+        <i class="fa-solid fa-circle-notch fa-spin mb-2 block text-xl text-brand"></i>
+        <div>جاري التحميل…</div>
     </div>
-    <div id="feedEmpty" class="hidden mt-24 text-center text-sm text-muted fade-in">
-        <i class="fa-solid fa-inbox text-5xl text-slate-300 mb-3"></i>
-        <div id="feedEmptyText">لا توجد طلبات في هذا القسم حالياً.</div>
+    <div id="feedEmpty" class="hidden mt-20 text-center text-sm text-muted">
+        <i class="fa-solid fa-inbox text-4xl text-slate-300 mb-2 block"></i>
+        <div id="feedEmptyText">لا توجد طلبات.</div>
     </div>
-    <ul id="feedList" class="space-y-3"></ul>
-    <div id="feedSentinel" class="h-12 w-full"></div>
+    <ul id="feedList" class="space-y-2"></ul>
+    <div id="feedSentinel" class="h-10 w-full"></div>
 </section>
 {% endblock %}
 
 {% block bottom_nav %}
-{% include "maintenance/_mobile_bottom_nav.html" %}
+{% include "maintenance/_mobile_bottom_nav.html" with active_scope="central" %}
 {% include "maintenance/_mobile_detail_sheet.html" %}
 {% include "maintenance/_mobile_reject_modal.html" %}
 {% include "maintenance/_mobile_complete_modal.html" %}
 {% endblock %}
 
 {% block scripts %}
-<script src="{% static 'maintenance/mobile_app.js' %}?v=20260730c"></script>
+<script src="{% static 'maintenance/mobile_app.js' %}?v=20260824a"></script>
 {% endblock %}
