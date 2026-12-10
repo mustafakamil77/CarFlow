@@ -36,10 +36,18 @@ services:
       - staticfiles:/app/staticfiles
       - ./db.sqlite3:/app/data/db.sqlite3
 
-    ports:   # 👈 مؤقت للاختبار فقط
-      - "8002:8002"
+    # No published ports: the app is reachable only through the Cloudflare
+    # Tunnel (cloudflared container on the shared "comp_hs" network, service
+    # URL http://carflow:8002).
+    networks:
+      - comp_hs
 
     restart: unless-stopped
+
+
+networks:
+  comp_hs:
+    external: true
 
 
 volumes:
