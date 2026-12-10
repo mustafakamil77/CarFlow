@@ -1,0 +1,11 @@
+{% load static %}
+<link rel="manifest" href="{% url 'pwa:manifest' %}" crossorigin="use-credentials">
+<meta name="theme-color" content="#0F1B2D">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CarFlow">
+<link rel="icon" href="{% static 'favicon.ico' %}" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="{% static 'pwa/favicon-32.png' %}">
+<link rel="apple-touch-icon" href="{% static 'pwa/apple-touch-icon.png' %}">
+<script src="{% static 'js/pwa.js' %}" data-sw-url="{% url 'pwa:service_worker' %}" defer></script>

@@ -17,6 +17,7 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include, re_path
 from django.conf import settings
+from project import pwa
 from project.media import protected_media
 from django.views.generic import TemplateView, RedirectView
 from django.contrib.auth import views as auth_views
@@ -35,6 +36,12 @@ urlpatterns = [
     path('', DashboardView.as_view(), name='home'),
     path('admin/', admin.site.urls),
     path('i18n/', include('django.conf.urls.i18n')),
+    path('', include(([
+        path('manifest.webmanifest', pwa.manifest, name='manifest'),
+        path('sw.js', pwa.service_worker, name='service_worker'),
+        path('offline/', pwa.offline, name='offline'),
+    ], 'pwa'))),
+    path('favicon.ico', RedirectView.as_view(url=settings.STATIC_URL + 'favicon.ico', permanent=True)),
     path('dashboard/', RedirectView.as_view(pattern_name='reports:dashboard', permanent=False)),
     path('cars/', RedirectView.as_view(pattern_name='fleet:car_list', permanent=False)),
     path('fleet/', include('fleet.urls')),

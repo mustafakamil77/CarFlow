@@ -46,6 +46,10 @@ class LoginRequiredMiddleware:
         allowed_exact = {
             login_url,
             "/favicon.ico",
+            # PWA: fetched by the browser without (or before) a session.
+            "/manifest.webmanifest",
+            "/sw.js",
+            "/offline/",
         }
 
         if path in allowed_exact:
