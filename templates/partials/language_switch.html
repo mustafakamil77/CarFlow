@@ -1,0 +1,12 @@
+{% load i18n %}{% get_current_language as LANGUAGE_CODE %}{% get_available_languages as LANGUAGES %}
+<form action="{% url 'set_language' %}" method="post" class="cf-lang-switch">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  {% for code, name in LANGUAGES %}{% if code != LANGUAGE_CODE %}
+  <button type="submit" name="language" value="{{ code }}" lang="{{ code }}"
+          class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100"
+          title="{% translate 'Change language' %}">
+    <i class="fa-solid fa-language" aria-hidden="true"></i><span>{{ name }}</span>
+  </button>
+  {% endif %}{% endfor %}
+</form>

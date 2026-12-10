@@ -34,6 +34,7 @@ from reports.views import (
 urlpatterns = [
     path('', DashboardView.as_view(), name='home'),
     path('admin/', admin.site.urls),
+    path('i18n/', include('django.conf.urls.i18n')),
     path('dashboard/', RedirectView.as_view(pattern_name='reports:dashboard', permanent=False)),
     path('cars/', RedirectView.as_view(pattern_name='fleet:car_list', permanent=False)),
     path('fleet/', include('fleet.urls')),

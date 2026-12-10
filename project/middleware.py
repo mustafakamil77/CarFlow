@@ -40,6 +40,7 @@ class LoginRequiredMiddleware:
             "/api/r/",
             "/b/",
             "/api/b/",
+            "/i18n/",  # language switch, also from the login page
         }
 
         allowed_exact = {
