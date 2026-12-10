@@ -203,6 +203,11 @@ QR_RATELIMIT_PER_TOKEN = (30, 60 * 60)    # 30 submissions / hour per car or bra
 if len(sys.argv) > 1 and sys.argv[1] == "test":
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
     RATELIMIT_ENABLED = False
+    # Tests must not depend on a `collectstatic` manifest (e.g. in CI).
+    STORAGES = {
+        **STORAGES,
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    }
 
 # Trust CF-Connecting-IP / X-Forwarded-For for the client IP (only when the
 # app is reachable solely through the proxy / Cloudflare Tunnel).
