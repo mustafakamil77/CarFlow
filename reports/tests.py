@@ -52,8 +52,9 @@ class VehicleQRReportTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         payload = response.json()
-        self.assertIn("image_url", payload)
-        self.assertTrue(bool(payload.get("image_url")))
+        # Uploaded files need a login, so no public URL is returned.
+        self.assertEqual(payload.get("image_url"), "")
+        self.assertTrue(PendingMileageReport.objects.get(pk=payload["request_id"]).image)
         self.assertIn("received_at", payload)
 
         car.refresh_from_db()

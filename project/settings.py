@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 import os
+import sys
 from pathlib import Path
 import logging
 
@@ -184,6 +185,24 @@ STORAGES = {
 }
 
 SERVE_MEDIA = _env_bool("SERVE_MEDIA", DEBUG)
+
+# File-based cache: shared by all gunicorn workers in the container (needed
+# for rate limiting to count across workers; LocMem is per process).
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+        "LOCATION": os.environ.get("CACHE_DIR", str(BASE_DIR / ".cache")),
+    }
+}
+
+# Public QR submissions: max hits per client IP / per QR token.
+RATELIMIT_ENABLED = _env_bool("RATELIMIT_ENABLED", True)
+QR_RATELIMIT_PER_IP = (10, 10 * 60)       # 10 submissions / 10 minutes
+QR_RATELIMIT_PER_TOKEN = (30, 60 * 60)    # 30 submissions / hour per car or branch
+
+if len(sys.argv) > 1 and sys.argv[1] == "test":
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+    RATELIMIT_ENABLED = False
 
 # Trust CF-Connecting-IP / X-Forwarded-For for the client IP (only when the
 # app is reachable solely through the proxy / Cloudflare Tunnel).
