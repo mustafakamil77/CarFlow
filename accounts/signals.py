@@ -3,7 +3,7 @@ import uuid
 
 from django.apps import apps
 from django.conf import settings
-from django.contrib.auth.models import Group
+from .permissions import ensure_role_groups
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.db.models.fields.files import ImageField
@@ -35,20 +35,6 @@ DEFAULT_IMAGE_OPTIMIZATION = {
 }
 
 _validators_attached = False
-
-
-def ensure_role_groups():
-    roles = [
-        "Admin",
-        "Manager",
-        "Driver",
-        "Maintenance Technician",
-        "Maintenance Manager",
-        "Branch Maintenance Manager",
-        "Central Maintenance Admin",
-    ]
-    for name in roles:
-        Group.objects.get_or_create(name=name)
 
 
 @receiver(post_migrate)

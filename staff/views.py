@@ -1,10 +1,12 @@
 from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.decorators import login_required
 from django.utils import timezone
 from django import forms
 from django.db import transaction
 from django.db.models import Q
+from django.core.exceptions import PermissionDenied
 from accounts.models import DriverAssignment
+from accounts.permissions import is_hr_admin, require
 from .models import Employee, EmployeeLicense, LeaveRequest, LeaveBalance
 
 
@@ -69,6 +71,7 @@ class EmployeeLicenseForm(forms.ModelForm):
 
 
 @login_required
+@require(is_hr_admin)
 def staff_list(request):
     role = (request.GET.get("role") or "").strip().lower()
     q = (request.GET.get("q") or "").strip()
@@ -105,6 +108,8 @@ def staff_list(request):
 @login_required
 def employee_profile(request, id):
     employee = get_object_or_404(Employee.objects.select_related("user", "license"), pk=id)
+    if not (is_hr_admin(request.user) or (employee.user_id and employee.user_id == request.user.id)):
+        raise PermissionDenied
     license_obj, _ = EmployeeLicense.objects.get_or_create(employee=employee)
     assignment = (
         DriverAssignment.objects.filter(active=True, driver=employee)
@@ -141,12 +146,11 @@ def leave_request_create(request):
     return render(request, "staff/leave_request_form.html", {"form": form})
 
 
-def is_admin(user):
-    return user.is_superuser or user.is_staff
+is_admin = is_hr_admin
 
 
 @login_required
-@user_passes_test(is_admin)
+@require(is_admin)
 def employee_create(request):
     employee = Employee()
     if request.method == "POST":
@@ -166,7 +170,7 @@ def employee_create(request):
 
 
 @login_required
-@user_passes_test(is_admin)
+@require(is_admin)
 def leave_requests_admin(request):
     pending = (
         LeaveRequest.objects.filter(status="pending")
@@ -181,7 +185,7 @@ def leave_requests_admin(request):
 
 
 @login_required
-@user_passes_test(is_admin)
+@require(is_admin)
 @transaction.atomic
 def leave_approve(request, id):
     if request.method != "POST":
@@ -201,7 +205,7 @@ def leave_approve(request, id):
 
 
 @login_required
-@user_passes_test(is_admin)
+@require(is_admin)
 def leave_reject(request, id):
     if request.method != "POST":
         return redirect("staff:leave_admin")
@@ -216,7 +220,7 @@ def leave_reject(request, id):
 
 
 @login_required
-@user_passes_test(is_admin)
+@require(is_admin)
 def employee_edit(request, id):
     employee = get_object_or_404(Employee, pk=id)
     license_obj, _ = EmployeeLicense.objects.get_or_create(employee=employee)
@@ -235,7 +239,7 @@ def employee_edit(request, id):
 
 
 @login_required
-@user_passes_test(is_admin)
+@require(is_admin)
 def employee_delete(request, id):
     employee = get_object_or_404(Employee, pk=id)
     license_obj = EmployeeLicense.objects.filter(employee=employee).first()

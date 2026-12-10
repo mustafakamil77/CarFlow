@@ -19,6 +19,7 @@ from accounts.permissions import (
     MaintenanceStaffRequiredMixin,
     CentralMaintenanceAccessMixin,
     BranchMaintenanceAccessMixin,
+    MaintenanceRequestViewAccessMixin,
     is_central_only_scope,
     is_branch_only_scope,
 )
@@ -401,7 +402,7 @@ class BranchMaintenanceRequestListView(BranchMaintenanceAccessMixin, ListView):
         return super().render_to_response(context, **response_kwargs)
 
 
-class MaintenanceRequestDetailView(LoginRequiredMixin, DetailView):
+class MaintenanceRequestDetailView(MaintenanceRequestViewAccessMixin, DetailView):
     model = MaintenanceRequest
     template_name = "maintenance/request_detail.html"
 

@@ -4,8 +4,9 @@ from django.views.generic.edit import FormView, CreateView, UpdateView
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect
 from django.db.models import Exists, OuterRef, Q, Count, Sum
-from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
-from accounts.models import Department, DriverAssignment, Region
+from django.contrib.auth.mixins import LoginRequiredMixin
+from accounts.models import Department, Region
+from accounts.permissions import FleetManagerRequiredMixin, visible_cars
 from .forms import (
     CarImageForm,
     CarConditionForm,
@@ -113,13 +114,10 @@ class CarListView(LoginRequiredMixin, ListView):
                 qs = qs.filter(q_missing)
 
         if sort in {"plate_number", "brand", "vehicle_type", "year", "-year", "created_at", "-created_at"}:
-            qs = qs.order_by(sort)
-        if self.request.user.groups.filter(name="Driver").exists() and not (self.request.user.is_superuser or self.request.user.groups.filter(name__in=["Manager", "Fleet Manager", "Admin"]).exists()):
-            assigned_ids = list(
-                DriverAssignment.objects.filter(driver=self.request.user, active=True).values_list("car_id", flat=True)
-            )
-            qs = qs.filter(id__in=assigned_ids)
-        return qs
+            qs = qs.order_by(sort, "pk")
+        else:
+            qs = qs.order_by("plate_number")
+        return visible_cars(self.request.user, qs)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -281,12 +279,7 @@ class CarDetailView(LoginRequiredMixin, DetailView):
 
     def get_queryset(self):
         qs = Car.objects.all()
-        if self.request.user.groups.filter(name="Driver").exists() and not (self.request.user.is_superuser or self.request.user.groups.filter(name__in=["Manager", "Fleet Manager", "Admin"]).exists()):
-            assigned_ids = list(
-                DriverAssignment.objects.filter(driver=self.request.user, active=True).values_list("car_id", flat=True)
-            )
-            qs = qs.filter(id__in=assigned_ids)
-        return qs
+        return visible_cars(self.request.user, qs)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -394,15 +387,7 @@ class CarDetailView(LoginRequiredMixin, DetailView):
         return context
 
 
-class ManagerRequiredMixin(UserPassesTestMixin):
-    def test_func(self):
-        return (
-            self.request.user.is_authenticated
-            and (
-                self.request.user.is_superuser
-                or self.request.user.groups.filter(name__in=["Manager", "Fleet Manager", "Admin"]).exists()
-            )
-        )
+ManagerRequiredMixin = FleetManagerRequiredMixin
 
 
 def _build_handover_pdf_bytes(*, car, event, assignment, kind):
@@ -755,7 +740,7 @@ class CarMapView(LoginRequiredMixin, TemplateView):
         return context
 
 
-class CarImageUploadView(LoginRequiredMixin, FormView):
+class CarImageUploadView(ManagerRequiredMixin, FormView):
     form_class = CarImageForm
     template_name = "fleet/car_image_upload.html"
 
@@ -770,7 +755,7 @@ class CarImageUploadView(LoginRequiredMixin, FormView):
         return redirect("fleet:car_detail", pk=self.car.pk)
 
 
-class CarConditionCreateView(LoginRequiredMixin, FormView):
+class CarConditionCreateView(ManagerRequiredMixin, FormView):
     form_class = CarConditionForm
     template_name = "fleet/car_condition_create.html"
 
@@ -934,7 +919,7 @@ class BranchDeleteView(ManagerRequiredMixin, TemplateView):
         return redirect("fleet:branch_list")
 
 
-class BranchDocumentCreateView(LoginRequiredMixin, FormView):
+class BranchDocumentCreateView(ManagerRequiredMixin, FormView):
     form_class = BranchDocumentForm
     template_name = "fleet/branch_document_form.html"
 
@@ -971,7 +956,7 @@ class BranchDocumentDetailView(LoginRequiredMixin, TemplateView):
         return ctx
 
 
-class BranchDocumentUpdateView(LoginRequiredMixin, FormView):
+class BranchDocumentUpdateView(ManagerRequiredMixin, FormView):
     form_class = BranchDocumentForm
     template_name = "fleet/branch_document_form.html"
 
@@ -997,7 +982,7 @@ class BranchDocumentUpdateView(LoginRequiredMixin, FormView):
         return redirect("fleet:branch_detail", pk=self.branch.pk)
 
 
-class BranchDocumentDeleteView(LoginRequiredMixin, View):
+class BranchDocumentDeleteView(ManagerRequiredMixin, View):
     def post(self, request, *args, **kwargs):
         branch = get_object_or_404(Branch, pk=kwargs["branch_pk"])
         document = get_object_or_404(BranchDocument, pk=kwargs["doc_pk"], branch=branch)
@@ -1006,7 +991,7 @@ class BranchDocumentDeleteView(LoginRequiredMixin, View):
         return redirect("fleet:branch_detail", pk=branch.pk)
 
 
-class CarDocumentCreateView(LoginRequiredMixin, FormView):
+class CarDocumentCreateView(ManagerRequiredMixin, FormView):
     form_class = CarDocumentForm
     template_name = "fleet/car_document_form.html"
 
@@ -1032,7 +1017,7 @@ class CarDocumentDetailView(LoginRequiredMixin, TemplateView):
     template_name = "fleet/car_document_detail.html"
 
     def dispatch(self, request, *args, **kwargs):
-        self.car = get_object_or_404(Car, pk=kwargs["car_pk"])
+        self.car = get_object_or_404(visible_cars(request.user), pk=kwargs["car_pk"])
         self.document = get_object_or_404(CarDocument, pk=kwargs["doc_pk"], car=self.car)
         return super().dispatch(request, *args, **kwargs)
 
@@ -1043,7 +1028,7 @@ class CarDocumentDetailView(LoginRequiredMixin, TemplateView):
         return ctx
 
 
-class CarDocumentUpdateView(LoginRequiredMixin, FormView):
+class CarDocumentUpdateView(ManagerRequiredMixin, FormView):
     form_class = CarDocumentForm
     template_name = "fleet/car_document_form.html"
 
@@ -1069,7 +1054,7 @@ class CarDocumentUpdateView(LoginRequiredMixin, FormView):
         return redirect("fleet:car_detail", pk=self.car.pk)
 
 
-class CarDocumentDeleteView(LoginRequiredMixin, View):
+class CarDocumentDeleteView(ManagerRequiredMixin, View):
     def post(self, request, *args, **kwargs):
         car = get_object_or_404(Car, pk=kwargs["car_pk"])
         document = get_object_or_404(CarDocument, pk=kwargs["doc_pk"], car=car)
@@ -1079,7 +1064,7 @@ class CarDocumentDeleteView(LoginRequiredMixin, View):
 
 
 
-class CarEventCreateView(LoginRequiredMixin, FormView):
+class CarEventCreateView(ManagerRequiredMixin, FormView):
     form_class = CarEventForm
 
     def dispatch(self, request, *args, **kwargs):
@@ -1100,7 +1085,7 @@ class CarEventCreateView(LoginRequiredMixin, FormView):
         return redirect("fleet:car_detail", pk=self.car.pk)
 
 
-class CarCostCreateView(LoginRequiredMixin, FormView):
+class CarCostCreateView(ManagerRequiredMixin, FormView):
     form_class = CarCostForm
     template_name = "fleet/car_cost_form.html"
 
@@ -1222,7 +1207,7 @@ class CarReturnView(ManagerRequiredMixin, FormView):
         return redirect("fleet:car_detail", pk=self.car.pk)
 
 
-class CarAccidentCreateView(LoginRequiredMixin, FormView):
+class CarAccidentCreateView(ManagerRequiredMixin, FormView):
     form_class = CarAccidentForm
     template_name = "fleet/car_accident_form.html"
 
@@ -1263,7 +1248,7 @@ class CarAccidentDetailView(LoginRequiredMixin, TemplateView):
     template_name = "fleet/accident_detail.html"
 
     def dispatch(self, request, *args, **kwargs):
-        self.car = get_object_or_404(Car, pk=kwargs["car_pk"])
+        self.car = get_object_or_404(visible_cars(request.user), pk=kwargs["car_pk"])
         self.event = get_object_or_404(CarEvent, pk=kwargs["event_pk"], car=self.car, event_type="accident")
         return super().dispatch(request, *args, **kwargs)
 
@@ -1282,7 +1267,7 @@ class CarAccidentDetailView(LoginRequiredMixin, TemplateView):
         return ctx
 
 
-class CarAccidentUpdateView(LoginRequiredMixin, FormView):
+class CarAccidentUpdateView(ManagerRequiredMixin, FormView):
     form_class = CarAccidentForm
     template_name = "fleet/car_accident_form.html"
 
@@ -1341,7 +1326,7 @@ class CarAccidentUpdateView(LoginRequiredMixin, FormView):
         return redirect("fleet:car_detail", pk=self.car.pk)
 
 
-class CarAccidentDeleteView(LoginRequiredMixin, View):
+class CarAccidentDeleteView(ManagerRequiredMixin, View):
     def post(self, request, *args, **kwargs):
         car = get_object_or_404(Car, pk=kwargs["car_pk"])
         event = get_object_or_404(CarEvent, pk=kwargs["event_pk"], car=car, event_type="accident")

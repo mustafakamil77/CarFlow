@@ -9,7 +9,7 @@ services:
       sh -c "
       python manage.py migrate &&
       python manage.py collectstatic --noinput &&
-      gunicorn project.wsgi:application --bind 0.0.0.0:8002
+      gunicorn project.wsgi:application --bind 0.0.0.0:8002 --workers 3 --timeout 120
       "
 
     environment:
@@ -19,6 +19,7 @@ services:
       CSRF_TRUSTED_ORIGINS: "https://car.alsajana.site,https://car.alsajana.com"
       QR_PUBLIC_BASE_URL: "https://car.alsajana.com"
       SERVE_MEDIA: "1"
+      TRUST_PROXY_IP_HEADERS: "1"
       SECURE_SSL_REDIRECT: "0"   # 👈 هذا أهم سطر
       SESSION_COOKIE_SECURE: "0"
       CSRF_COOKIE_SECURE: "0"

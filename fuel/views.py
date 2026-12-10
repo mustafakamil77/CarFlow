@@ -1,10 +1,11 @@
 from django.views.generic import TemplateView
 from django.views.generic.edit import FormView
+from accounts.permissions import FleetManagerRequiredMixin
 from .forms import FuelExcelUploadForm
 from .services import process_excel
 
 
-class FuelUploadView(FormView):
+class FuelUploadView(FleetManagerRequiredMixin, FormView):
     form_class = FuelExcelUploadForm
     template_name = "fuel/upload.html"
 
@@ -14,5 +15,5 @@ class FuelUploadView(FormView):
         return self.render_to_response(self.get_context_data(form=form, summary=summary))
 
 
-class FuelImportSummaryView(TemplateView):
+class FuelImportSummaryView(FleetManagerRequiredMixin, TemplateView):
     template_name = "fuel/summary.html"

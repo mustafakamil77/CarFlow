@@ -13,10 +13,33 @@ Roles / Groups recognized in this project:
       historically had access to both car and branch maintenance screens.
 """
 
+from functools import wraps
+
 from django.contrib.auth.mixins import UserPassesTestMixin
 from django.contrib.auth.models import Group
+from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseForbidden
 
+
+ROLE_GROUPS = [
+    "Admin",
+    "Manager",
+    "Fleet Manager",
+    "Driver",
+    "Maintenance Technician",
+    "Maintenance Manager",
+    "Branch Maintenance Manager",
+    "Central Maintenance Admin",
+]
+
+# Fleet managers: cars, branches, documents, accidents, costs, assignments,
+# fuel import and fleet-wide exports.
+FLEET_MANAGER_GROUPS = {"Admin", "Manager", "Fleet Manager"}
+
+# HR admins: employees, licenses and leave approvals.
+HR_ADMIN_GROUPS = {"Admin", "Manager"}
+
+DRIVER_GROUP = "Driver"
 
 CENTRAL_MAINT_GROUPS = {
     "Admin",
@@ -117,17 +140,72 @@ def is_branch_only_scope(user):
     return has_branch and not has_central and not has_other
 
 
+def is_fleet_manager(user):
+    if is_system_admin(user):
+        return True
+    return bool(_user_group_names(user) & FLEET_MANAGER_GROUPS)
+
+
+def is_hr_admin(user):
+    if is_system_admin(user):
+        return True
+    return bool(_user_group_names(user) & HR_ADMIN_GROUPS)
+
+
+def is_driver_only(user):
+    """True for drivers who must only see the cars assigned to them."""
+    if not user or not user.is_authenticated:
+        return False
+    return DRIVER_GROUP in _user_group_names(user) and not is_fleet_manager(user)
+
+
+def can_view_car_maintenance_reports(user):
+    if is_fleet_manager(user):
+        return True
+    return has_central_maintenance_access(user) and not is_branch_only_scope(user)
+
+
+def can_view_maintenance_request(user):
+    return is_maintenance_staff(user) or is_fleet_manager(user)
+
+
+def can_access_pending_requests(user):
+    return is_maintenance_staff(user) or is_fleet_manager(user)
+
+
+def visible_cars(user, queryset=None):
+    """Restrict a Car queryset to what the user may see (drivers: their
+    actively assigned cars only)."""
+    from fleet.models import Car
+
+    qs = Car.objects.all() if queryset is None else queryset
+    if is_driver_only(user):
+        from accounts.models import DriverAssignment
+
+        car_ids = DriverAssignment.objects.filter(driver__user=user, active=True).values("car_id")
+        qs = qs.filter(id__in=car_ids)
+    return qs
+
+
 def ensure_role_groups():
-    for name in [
-        "Admin",
-        "Manager",
-        "Driver",
-        "Maintenance Technician",
-        "Maintenance Manager",
-        "Branch Maintenance Manager",
-        "Central Maintenance Admin",
-    ]:
+    for name in ROLE_GROUPS:
         Group.objects.get_or_create(name=name)
+
+
+def require(test):
+    """Function-view decorator: 403 for logged-in users failing `test`.
+    (Anonymous users are already redirected by LoginRequiredMiddleware.)"""
+
+    def decorator(view_func):
+        @wraps(view_func)
+        def _wrapped(request, *args, **kwargs):
+            if not test(request.user):
+                raise PermissionDenied
+            return view_func(request, *args, **kwargs)
+
+        return _wrapped
+
+    return decorator
 
 
 # --- Mixins -----------------------------------------------------------------
@@ -166,15 +244,23 @@ class BranchMaintenanceAccessMixin(UserPassesTestMixin):
 
 
 class PendingStaffAccessMixin(UserPassesTestMixin):
-    """Replaces StaffRequiredMixin in pending_requests so that dedicated
-    maintenance users can access the pending queue even if they don't have
-    the is_staff flag (as long as they belong to one of our maintenance
-    groups)."""
+    """Access to the pending (QR-submitted) requests queue. is_staff alone
+    does not grant access: it only means Django-admin login."""
 
     def test_func(self):
-        user = self.request.user
-        if not user.is_authenticated:
-            return False
-        if getattr(user, "is_staff", False) or getattr(user, "is_superuser", False):
-            return True
-        return is_maintenance_staff(user)
+        return can_access_pending_requests(self.request.user)
+
+
+class FleetManagerRequiredMixin(UserPassesTestMixin):
+    def test_func(self):
+        return is_fleet_manager(self.request.user)
+
+
+class MaintenanceRequestViewAccessMixin(UserPassesTestMixin):
+    def test_func(self):
+        return can_view_maintenance_request(self.request.user)
+
+
+class CarMaintenanceReportAccessMixin(UserPassesTestMixin):
+    def test_func(self):
+        return can_view_car_maintenance_reports(self.request.user)

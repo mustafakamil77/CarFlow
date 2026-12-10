@@ -4,6 +4,8 @@ from urllib.parse import quote
 from django.conf import settings
 from django.shortcuts import redirect
 
+from .http import get_client_ip
+
 
 logger = logging.getLogger("project.auth")
 
@@ -20,7 +22,7 @@ class LoginRequiredMiddleware:
         if self._is_whitelisted(path):
             return self.get_response(request)
 
-        ip = request.META.get("REMOTE_ADDR", "")
+        ip = get_client_ip(request)
         ua = request.META.get("HTTP_USER_AGENT", "")
         logger.warning("unauthorized_request path=%s ip=%s ua=%s", path, ip, ua)
 
