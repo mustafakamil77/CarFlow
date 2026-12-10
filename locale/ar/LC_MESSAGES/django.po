@@ -8,6 +8,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5;\n"
 
+#: notifications/messages.py:14 notifications/messages.py:15
+#, python-format
+msgid "%(target)s: %(title)s"
+msgstr "%(target)s: %(title)s"
+
 #: templates/pwa/offline.html:40
 msgid "Back to home"
 msgstr "العودة إلى الرئيسية"
@@ -24,6 +29,14 @@ msgstr "تغيير اللغة"
 msgid "Check your network connection and try again. Data is shown live from the system, so pages need a connection."
 msgstr "تحقّق من اتصال الشبكة ثم حاول مرة أخرى. البيانات تُعرض مباشرة من النظام، لذلك تحتاج الصفحات إلى اتصال."
 
+#: templates/partials/notification_bell.html:42
+msgid "Enable phone notifications"
+msgstr "تفعيل إشعارات الجوال"
+
+#: notifications/messages.py:9 notifications/models.py:13
+msgid "Maintenance completed"
+msgstr "اكتملت الصيانة"
+
 #: project/pwa.py:55
 msgid "Maintenance requests"
 msgstr "طلبات الصيانة"
@@ -31,6 +44,22 @@ msgstr "طلبات الصيانة"
 #: project/pwa.py:43
 msgid "Manage vehicles, maintenance and requests."
 msgstr "إدارة المركبات والصيانة والطلبات."
+
+#: notifications/templates/notifications/list.html:9 templates/partials/notification_bell.html:17
+msgid "Mark all as read"
+msgstr "تعليم الكل كمقروء"
+
+#: notifications/messages.py:10 notifications/models.py:14
+msgid "New maintenance report"
+msgstr "بلاغ صيانة جديد"
+
+#: notifications/messages.py:8 notifications/models.py:12
+msgid "New maintenance request"
+msgstr "طلب صيانة جديد"
+
+#: notifications/templates/notifications/list.html:30
+msgid "Newer"
+msgstr "الأحدث"
 
 #: templates/pwa/offline.html:8
 msgid "No connection"
@@ -40,10 +69,44 @@ msgstr "لا يوجد اتصال"
 msgid "No internet connection"
 msgstr "لا يوجد اتصال بالإنترنت"
 
+#: notifications/templates/notifications/list.html:25 templates/partials/notification_bell.html:34
+msgid "No notifications yet."
+msgstr "لا توجد إشعارات بعد."
+
+#: notifications/apps.py:8 notifications/templates/notifications/list.html:6 templates/partials/notification_bell.html:5 templates/partials/notification_bell.html:13
+msgid "Notifications"
+msgstr "الإشعارات"
+
+#: notifications/templates/notifications/list.html:32
+msgid "Older"
+msgstr "الأقدم"
+
+#: notifications/templates/notifications/list.html:31
+#, python-format
+msgid "Page %(page)s of %(pages)s"
+msgstr "صفحة %(page)s من %(pages)s"
+
+#: notifications/templates/notifications/list.html:29
+msgid "Pages"
+msgstr "الصفحات"
+
+#: notifications/messages.py:16
+#, python-format
+msgid "Reported by QR for %(target)s"
+msgstr "بلاغ عبر رمز QR لـ %(target)s"
+
 #: templates/pwa/offline.html:39
 msgid "Try again"
 msgstr "إعادة المحاولة"
 
+#: notifications/templates/notifications/list.html:18
+msgid "unread"
+msgstr "غير مقروء"
+
 #: project/pwa.py:54
 msgid "Vehicles"
 msgstr "المركبات"
+
+#: templates/partials/notification_bell.html:38
+msgid "View all"
+msgstr "عرض الكل"

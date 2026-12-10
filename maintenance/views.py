@@ -627,6 +627,7 @@ class MaintenanceRequestCompleteView(MaintenanceStaffRequiredMixin, FormView):
             req.completed_at = completed_at or timezone.now()
         elif completed_at:
             req.completed_at = completed_at
+        req._changed_by = self.request.user  # not notified about their own action
         req.save(update_fields=["status", "completed_at", "completion_comment"])
 
         images = form.cleaned_data.get("images") or []

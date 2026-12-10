@@ -24,6 +24,7 @@ from accounts.permissions import (
     has_branch_maintenance_access,
     is_central_only_scope,
     is_branch_only_scope,
+    managed_branch_ids,
 )
 
 User = get_user_model()
@@ -67,18 +68,7 @@ def _is_central_maintenance_admin(user):
 
 
 def _get_branch_ids_for_user(user):
-    if not user.is_authenticated:
-        return set()
-    profile = getattr(user, "employee_profile", None)
-    if profile:
-        if profile.managed_branches.exists():
-            return set(profile.managed_branches.values_list("id", flat=True))
-        if profile.department:
-            from fleet.models import Branch
-            return set(
-                Branch.objects.filter(is_active=True, department=profile.department).values_list("id", flat=True)
-            )
-    return set()
+    return managed_branch_ids(user)
 
 
 def _is_branch_maintenance_admin(user):
@@ -699,6 +689,7 @@ class MaintenanceActionAPI(LoginRequiredMixin, View):
             req.completion_comment = comment
             req.status = "completed"
             req.completed_at = now
+            req._changed_by = request.user  # not notified about their own action
             req.save()
             if req.car_id and req.car:
                 other_open = req.car.maintenance_requests.exclude(pk=req.pk).exclude(status__in=["completed", "rejected"]).exists()

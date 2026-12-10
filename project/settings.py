@@ -72,6 +72,7 @@ INSTALLED_APPS = [
     'django_q',
     'import_export',
     'pending_requests',
+    'notifications.apps.NotificationsConfig',
 
 ]
 
@@ -104,6 +105,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'project.context_processors.employee_profile',
                 'project.context_processors.carflow_permissions',
+                'notifications.context_processors.notifications',
             ],
         },
     },
@@ -230,6 +232,13 @@ DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "webmaster@localhost")
 SITE_NAME = os.environ.get("SITE_NAME", "CarFlow")
 
 # Django Q (async tasks)
+# Web Push (phone/desktop notifications). Generate keys with
+# `python manage.py generate_vapid_keys`; push stays off until both are set.
+WEBPUSH_VAPID_PUBLIC_KEY = os.environ.get("WEBPUSH_VAPID_PUBLIC_KEY", "")
+WEBPUSH_VAPID_PRIVATE_KEY = os.environ.get("WEBPUSH_VAPID_PRIVATE_KEY", "")
+WEBPUSH_VAPID_SUBJECT = os.environ.get("WEBPUSH_VAPID_SUBJECT", "mailto:admin@localhost")
+WEBPUSH_ENABLED = bool(WEBPUSH_VAPID_PUBLIC_KEY and WEBPUSH_VAPID_PRIVATE_KEY)
+
 Q_CLUSTER = {
     'name': 'CarFlow',
     'workers': 2,

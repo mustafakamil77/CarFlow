@@ -53,6 +53,7 @@ urlpatterns = [
     path('reports/', include('reports.urls')),
     path('staff/', include('staff.urls')),
     path('pending-requests/', include('pending_requests.urls')),
+    path('notifications/', include('notifications.urls')),
     path("r/success/", VehicleQRSuccessView.as_view(), name="qr_success"),
     path("r/<str:token>/", VehicleQRReportView.as_view(), name="qr_vehicle_report"),
     path("r/<str:token>/documents/<int:doc_id>/", QRDocumentImageView.as_view(), name="qr_document_image"),
