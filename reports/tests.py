@@ -1,3 +1,4 @@
+from accounts.testing import with_groups
 import base64
 from io import BytesIO
 import math
@@ -310,7 +311,7 @@ class VehicleQRReportTests(TestCase):
 
     def test_vehicles_qr_pdf_by_region(self):
         User = get_user_model()
-        user = User.objects.create_user(username="pdf", password="x")
+        user = with_groups(User.objects.create_user(username="pdf", password="x"), "Manager")
         self.client.force_login(user)
 
         region = Region.objects.create(code="R1", name="Region One")
@@ -342,7 +343,7 @@ class VehicleQRReportTests(TestCase):
 
     def test_vehicles_export_csv_and_xlsx(self):
         User = get_user_model()
-        user = User.objects.create_user(username="exp", password="x")
+        user = with_groups(User.objects.create_user(username="exp", password="x"), "Manager")
         self.client.force_login(user)
 
         region = Region.objects.create(code="R2", name="Region Two")
@@ -376,7 +377,7 @@ class VehicleQRReportTests(TestCase):
         self.assertIn(reverse("reports:vehicles_qr_pdf"), pdf_resp["Location"])
 
     def test_car_maintenance_report_filters_by_selected_car(self):
-        user = get_user_model().objects.create_user(username="car_report", password="x")
+        user = with_groups(get_user_model().objects.create_user(username="car_report", password="x"), "Manager")
         self.client.force_login(user)
 
         target_car = Car.objects.create(
@@ -445,7 +446,7 @@ class VehicleQRReportTests(TestCase):
         self.assertIn(other_car.pk, report_car_ids)
 
     def test_reports_dashboard_and_sidebar_include_car_maintenance_report_link(self):
-        user = get_user_model().objects.create_user(username="report_link_user", password="x")
+        user = with_groups(get_user_model().objects.create_user(username="report_link_user", password="x"), "Manager")
         self.client.force_login(user)
 
         dashboard_response = self.client.get(reverse("reports:dashboard"))
@@ -458,7 +459,7 @@ class VehicleQRReportTests(TestCase):
         self.assertContains(report_response, reverse("reports:car_maintenance_report"))
 
     def test_car_maintenance_report_pdf_returns_pdf(self):
-        user = get_user_model().objects.create_user(username="car_report_pdf", password="x")
+        user = with_groups(get_user_model().objects.create_user(username="car_report_pdf", password="x"), "Manager")
         self.client.force_login(user)
         car = Car.objects.create(
             plate_number="CAR-PDF-01",
@@ -532,7 +533,7 @@ class VehicleQRReportTests(TestCase):
         self.assertTrue(lines[-1].endswith("وما دارت"))
 
     def test_car_maintenance_report_pdf_supports_arabic_text_and_styles(self):
-        user = get_user_model().objects.create_user(username="car_report_pdf_ar", password="x")
+        user = with_groups(get_user_model().objects.create_user(username="car_report_pdf_ar", password="x"), "Manager")
         self.client.force_login(user)
         car = Car.objects.create(
             plate_number="AR-100",
@@ -559,7 +560,7 @@ class VehicleQRReportTests(TestCase):
         self.assertTrue(response.content.startswith(b"%PDF"))
 
     def test_car_maintenance_report_pdf_returns_clear_error_when_fonts_are_missing(self):
-        user = get_user_model().objects.create_user(username="car_report_pdf_err", password="x")
+        user = with_groups(get_user_model().objects.create_user(username="car_report_pdf_err", password="x"), "Manager")
         self.client.force_login(user)
         car = Car.objects.create(
             plate_number="AR-ERR",

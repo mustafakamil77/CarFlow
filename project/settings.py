@@ -100,6 +100,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'project.context_processors.employee_profile',
+                'project.context_processors.carflow_permissions',
             ],
         },
     },
@@ -117,6 +118,8 @@ if DB_ENGINE == "django.db.backends.sqlite3":
         "default": {
             "ENGINE": DB_ENGINE,
             "NAME": os.environ.get("DB_NAME", str(BASE_DIR / "db.sqlite3")),
+            # Several gunicorn workers share one file: wait for locks instead of failing.
+            "OPTIONS": {"timeout": 20},
         }
     }
 else:
@@ -181,6 +184,10 @@ STORAGES = {
 }
 
 SERVE_MEDIA = _env_bool("SERVE_MEDIA", DEBUG)
+
+# Trust CF-Connecting-IP / X-Forwarded-For for the client IP (only when the
+# app is reachable solely through the proxy / Cloudflare Tunnel).
+TRUST_PROXY_IP_HEADERS = _env_bool("TRUST_PROXY_IP_HEADERS", False)
 
 # Email (development)
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'

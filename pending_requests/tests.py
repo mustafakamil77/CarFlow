@@ -1,3 +1,4 @@
+from accounts.testing import with_groups
 from django.test import TestCase, Client
 from django.urls import reverse
 from django.contrib.auth import get_user_model
@@ -14,7 +15,7 @@ User = get_user_model()
 class PendingRequestTests(TestCase):
     def setUp(self):
         self.client = Client()
-        self.staff_user = User.objects.create_user(username="staffuser", email="staff@example.com", password="password", is_staff=True)
+        self.staff_user = with_groups(User.objects.create_user(username="staffuser", email="staff@example.com", password="password", is_staff=True), "Maintenance Manager")
         self.super_user = User.objects.create_superuser(username="admin", email="admin@example.com", password="password")
         self.normal_user = User.objects.create_user(username="normaluser", email="normal@example.com", password="password")
         self.car = Car.objects.create(

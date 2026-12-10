@@ -10,19 +10,20 @@ from staff.models import Employee
 
 from .forms import DriverAssignmentForm, UserProfilePhotoForm, UserProfileUpdateForm
 from .models import DriverAssignment
+from .permissions import FleetManagerRequiredMixin
 
 
 class DashboardView(TemplateView):
     template_name = "accounts/dashboard.html"
 
 
-class DriverAssignmentListView(ListView):
+class DriverAssignmentListView(FleetManagerRequiredMixin, ListView):
     model = DriverAssignment
     paginate_by = 20
     template_name = "accounts/assignment_list.html"
 
 
-class DriverAssignmentCreateView(FormView):
+class DriverAssignmentCreateView(FleetManagerRequiredMixin, FormView):
     form_class = DriverAssignmentForm
     template_name = "accounts/assignment_create.html"
 

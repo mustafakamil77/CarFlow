@@ -29,6 +29,8 @@ import arabic_reshaper
 from bidi.algorithm import get_display
 
 from accounts.models import Region
+from project.http import get_client_ip
+from accounts.permissions import CarMaintenanceReportAccessMixin, FleetManagerRequiredMixin
 from fleet.models import Branch, Car, CarAssignment, CarDocument, CarEvent
 from fuel.models import FuelLog
 from maintenance.models import MaintenanceRequest
@@ -409,7 +411,7 @@ class DashboardView(TemplateView):
         return context
 
 
-class MileageMonthlyReportView(TemplateView):
+class MileageMonthlyReportView(FleetManagerRequiredMixin, TemplateView):
     template_name = "reports/mileage_monthly_report.html"
 
     def get_context_data(self, **kwargs):
@@ -418,7 +420,7 @@ class MileageMonthlyReportView(TemplateView):
         return ctx
 
 
-class CarMaintenanceReportView(LoginRequiredMixin, TemplateView):
+class CarMaintenanceReportView(CarMaintenanceReportAccessMixin, TemplateView):
     template_name = "reports/car_maintenance_report.html"
 
     def get_context_data(self, **kwargs):
@@ -438,7 +440,7 @@ class CarMaintenanceReportView(LoginRequiredMixin, TemplateView):
         return ctx
 
 
-class CarMaintenanceReportPdfView(LoginRequiredMixin, TemplateView):
+class CarMaintenanceReportPdfView(CarMaintenanceReportAccessMixin, TemplateView):
     def get(self, request, *args, **kwargs):
         car_qs = Car.objects.exclude(status="inactive").select_related("region", "department").order_by("plate_number")
         car_param = (request.GET.get("car") or "").strip()
@@ -695,7 +697,7 @@ class CarMaintenanceReportPdfView(LoginRequiredMixin, TemplateView):
             )
 
 
-class KPIPdfView(TemplateView):
+class KPIPdfView(FleetManagerRequiredMixin, TemplateView):
     def get(self, request, *args, **kwargs):
         response = HttpResponse(content_type="application/pdf")
         response["Content-Disposition"] = "inline; filename=\"kpis.pdf\""
@@ -727,7 +729,7 @@ class KPIPdfView(TemplateView):
         return response
 
 
-class VehiclesQRPdfView(TemplateView):
+class VehiclesQRPdfView(FleetManagerRequiredMixin, TemplateView):
     def get(self, request, *args, **kwargs):
         region_param = (request.GET.get("region") or "").strip()
 
@@ -854,7 +856,7 @@ class VehiclesQRPdfView(TemplateView):
         return response
 
 
-class VehiclesExportView(TemplateView):
+class VehiclesExportView(FleetManagerRequiredMixin, TemplateView):
     def get(self, request, *args, **kwargs):
         export_format = (request.GET.get("format") or "pdf").strip().lower()
         region_param = (request.GET.get("region") or "").strip()
@@ -1223,7 +1225,7 @@ class QRSubmitMileageView(View):
                 submitter_contact=(request.POST.get("submitter_contact") or "").strip(),
                 submitter_address=(request.POST.get("submitter_address") or "").strip(),
                 raw_data={
-                    "ip": request.META.get("REMOTE_ADDR", ""),
+                    "ip": get_client_ip(request),
                     "ua": request.META.get("HTTP_USER_AGENT", ""),
                 },
             )
@@ -1281,7 +1283,7 @@ class QRSubmitMaintenanceView(View):
                 submitter_contact=(request.POST.get("submitter_contact") or "").strip(),
                 submitter_address=(request.POST.get("submitter_address") or "").strip(),
                 raw_data={
-                    "ip": request.META.get("REMOTE_ADDR", ""),
+                    "ip": get_client_ip(request),
                     "ua": request.META.get("HTTP_USER_AGENT", ""),
                 },
             )
@@ -1336,7 +1338,7 @@ class QRSubmitBranchMaintenanceView(View):
                 submitter_contact=(request.POST.get("submitter_contact") or "").strip(),
                 submitter_address=(request.POST.get("submitter_address") or "").strip(),
                 raw_data={
-                    "ip": request.META.get("REMOTE_ADDR", ""),
+                    "ip": get_client_ip(request),
                     "ua": request.META.get("HTTP_USER_AGENT", ""),
                 },
             )

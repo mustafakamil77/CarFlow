@@ -1,3 +1,4 @@
+from accounts.testing import with_groups
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.test import TestCase
@@ -107,7 +108,7 @@ class HandoverHistoryActionsTests(TestCase):
 class CarDocumentCrudTests(TestCase):
     def setUp(self):
         User = get_user_model()
-        self.user = User.objects.create_user(username="u1", password="password")
+        self.user = with_groups(User.objects.create_user(username="u1", password="password"), "Manager")
         self.car = Car.objects.create(
             plate_number="DOC-123",
             brand="Brand",
@@ -159,7 +160,7 @@ class CarDocumentCrudTests(TestCase):
 class CarAccidentCrudTests(TestCase):
     def setUp(self):
         User = get_user_model()
-        self.user = User.objects.create_user(username="u2", password="password")
+        self.user = with_groups(User.objects.create_user(username="u2", password="password"), "Manager")
         self.car = Car.objects.create(
             plate_number="ACC-123",
             brand="Brand",
@@ -212,7 +213,7 @@ class CarAccidentCrudTests(TestCase):
 class BranchViewsAndDocumentsTests(TestCase):
     def setUp(self):
         User = get_user_model()
-        self.user = User.objects.create_user(username="branch_u1", password="password")
+        self.user = with_groups(User.objects.create_user(username="branch_u1", password="password"), "Manager")
         self.branch = Branch.objects.create(name="Main Branch", legal_name="Main Branch LLC")
         self.doc = BranchDocument.objects.create(
             branch=self.branch,

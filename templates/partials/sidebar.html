@@ -66,24 +66,30 @@
 <span class="font-medium truncate">Reports</span>
 </a>
 </li>
+{% if carflow_perms.can_view_car_maintenance_reports %}
 <li>
 <a class="tap-target flex items-center gap-3 px-4 md:px-6 py-3 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors rounded-lg mx-2 text-sm md:text-base" href="{% url 'reports:car_maintenance_report' %}">
 <i class="fas fa-file-lines w-5 text-center text-base"></i>
 <span class="font-medium truncate">Car Maintenance Report</span>
 </a>
 </li>
+{% endif %}
+{% if carflow_perms.is_hr_admin %}
 <li>
 <a class="tap-target flex items-center gap-3 px-4 md:px-6 py-3 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors rounded-lg mx-2 text-sm md:text-base" href="{% url 'staff:list' %}">
 <i class="fas fa-user-friends w-5 text-center text-base"></i>
 <span class="font-medium truncate">Staff</span>
 </a>
 </li>
+{% endif %}
+{% if carflow_perms.can_access_pending_requests %}
 <li>
 <a class="tap-target flex items-center gap-3 px-4 md:px-6 py-3 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors rounded-lg mx-2 text-sm md:text-base" href="{% url 'pending_requests:request_list' %}">
 <i class="fas fa-hourglass-half w-5 text-center text-base"></i>
 <span class="font-medium truncate">Pending Requests</span>
 </a>
 </li>
+{% endif %}
 <li>
 <a class="tap-target flex items-center gap-3 px-4 md:px-6 py-3 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors rounded-lg mx-2 text-sm md:text-base" href="{% url 'accounts:settings' %}">
 <i class="fas fa-cog w-5 text-center text-base"></i>
