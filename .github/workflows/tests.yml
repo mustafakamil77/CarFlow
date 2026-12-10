@@ -47,3 +47,16 @@ jobs:
           python tools/i18n.py check
           python tools/i18n.py compile
           git diff --exit-code -- locale/ || (echo "::error::Run 'python tools/i18n.py extract && python tools/i18n.py compile' and commit locale/" && exit 1)
+
+      - name: Built Tailwind CSS is up to date
+        env:
+          TAILWIND_VERSION: v3.4.17
+        run: |
+          base="https://github.com/tailwindlabs/tailwindcss/releases/download/${TAILWIND_VERSION}"
+          curl -sSLf -o tailwindcss-linux-x64 "$base/tailwindcss-linux-x64"
+          curl -sSLf -o tailwind-sha256sums.txt "$base/sha256sums.txt"
+          grep " ./tailwindcss-linux-x64$" tailwind-sha256sums.txt | sed 's| ./| |' | sha256sum -c -
+          chmod +x tailwindcss-linux-x64
+          ./tailwindcss-linux-x64 -c tailwind.config.js -i static/src/tailwind.css -o static/css/tailwind.css --minify
+          rm -f tailwindcss-linux-x64 tailwind-sha256sums.txt
+          git diff --exit-code -- static/css/tailwind.css || (echo "::error::Rebuild static/css/tailwind.css with the Tailwind CLI ${TAILWIND_VERSION} and commit it" && exit 1)

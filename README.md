@@ -3,7 +3,7 @@
 ## نظرة عامة
 - CarFlow نظام مبني على Django لإدارة الأسطول: المركبات، الوقود، الصيانة، السائقين، والتقارير.
 - يوفر CRUD كامل للمركبات، استيراد سجلات الوقود من Excel، طلبات الصيانة مع تنبيهات بريدية، تقارير ولوحة معلومات بواجهات حديثة.
-- يعتمد على Tailwind عبر CDN، Leaflet للخرائط، Chart.js للرسوم البيانية، وReportLab لتوليد PDF.
+- يعتمد على Tailwind (مبني محلياً)، Leaflet للخرائط، Chart.js للرسوم البيانية، وReportLab لتوليد PDF.
 
 ## المزايا الأساسية
 - إدارة مركبات كاملة (CRUD) مع صلاحيات مبنية على الأدوار.
@@ -15,7 +15,7 @@
 ## التقنيات
 - Django 5، SQLite (افتراضيًا)، Django Q للمهام غير المتزامنة.
 - مكتبات: Pillow (صور)، pandas + openpyxl (Excel)، Chart.js (CDN)، Leaflet (CDN)، ReportLab (PDF).
-- الواجهات: Tailwind عبر CDN وقالب أساسي موحد.
+- الواجهات: Tailwind مبني محلياً وقالب أساسي موحد.
 
 ## المتطلبات
 - Python 3.10+
@@ -176,7 +176,10 @@ plate_number,date,liters,cost,odometer
 
 ## الواجهات (Tailwind)
 - قالب أساسي `src/templates/base.html` مع شريط تنقل ورسائل Toast.
-- جميع الصفحات الأساسية تمتد من القالب وتستخدم عناصر Tailwind.
+- Tailwind مبني محلياً (بدون CDN) في `static/css/tailwind.css` والملف موجود في المستودع.
+- بعد إضافة أصناف (classes) جديدة أعد البناء بأداة Tailwind CLI المستقلة v3.4.17 (لا تحتاج Node):
+  `tailwindcss -c tailwind.config.js -i static/src/tailwind.css -o static/css/tailwind.css --minify`
+  يفشل CI إذا كان الملف المبني قديماً.
 
 ## إدارة الوسائط
 - رفع صور المركبات والصيانة يعمل مع Pillow.

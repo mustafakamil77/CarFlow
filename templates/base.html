@@ -6,18 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CarFlow - Fleet Management</title>
 {% include "partials/pwa_head.html" %}
-<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<script>
-tailwind.config = {
-  theme: {
-    extend: {
-      fontFamily: { sans: ['Inter','sans-serif'] },
-      colors: { sidebar: '#1e293b', main: '#f1f5f9' }
-    }
-  }
-}
-</script>
 {% if debug %}
 <link rel="stylesheet" href="{% static 'css/base.css' %}">
 <link rel="stylesheet" href="{% static 'css/layout.css' %}">
@@ -25,6 +14,7 @@ tailwind.config = {
 <link rel="stylesheet" href="{% static 'css/base.min.css' %}">
 <link rel="stylesheet" href="{% static 'css/layout.min.css' %}">
 {% endif %}
+<link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
 {% block extra_css %}{% endblock %}
 <style>
 body{font-family:'Inter',sans-serif;background-color:#f3f4f6}
