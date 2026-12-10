@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.test import TestCase
 from django.urls import reverse
 
@@ -101,7 +102,7 @@ class VehicleQRReportTests(TestCase):
         url = reverse("api_qr_maintenance", kwargs={"token": car.qr_token})
         response = self.client.post(
             url,
-            data={"description": "too short", "images": [self._png("a.png")]},
+            data={"description": "abc", "images": [self._png("a.png")]},
         )
         self.assertEqual(response.status_code, 400)
 
@@ -278,6 +279,8 @@ class VehicleQRReportTests(TestCase):
 
         User = get_user_model()
         staff = User.objects.create_user(username="staff_branch", password="x", is_staff=True)
+        # is_staff alone no longer grants maintenance access; use a group covering both scopes.
+        staff.groups.add(Group.objects.get_or_create(name="Maintenance Manager")[0])
         self.client.force_login(staff)
         resp = self.client.post(
             reverse("pending_requests:accept_request", kwargs={"request_type": "maintenance", "pk": pending.pk})
