@@ -180,9 +180,9 @@ def visible_cars(user, queryset=None):
 
     qs = Car.objects.all() if queryset is None else queryset
     if is_driver_only(user):
-        from accounts.models import DriverAssignment
+        from fleet.models import CarAssignment
 
-        car_ids = DriverAssignment.objects.filter(driver__user=user, active=True).values("car_id")
+        car_ids = CarAssignment.objects.filter(driver__user=user, end_date__isnull=True).values("car_id")
         qs = qs.filter(id__in=car_ids)
     return qs
 

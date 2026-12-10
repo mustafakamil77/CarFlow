@@ -100,10 +100,10 @@ def _serialize_request(req):
         car = req.car
         driver_assignment = None
         if car_id := car.pk:
-            from accounts.models import DriverAssignment
+            from fleet.models import CarAssignment
             driver_assignment = (
-                DriverAssignment.objects.filter(car_id=car_id, active=True)
-                .select_related("driver", "driver__user", "region")
+                CarAssignment.objects.filter(car_id=car_id, end_date__isnull=True)
+                .select_related("driver", "driver__user", "car__region")
                 .order_by("-start_date")
                 .first()
             )
@@ -214,10 +214,10 @@ def _serialize_pending_report(pr):
     if pr.car_id and pr.car:
         car = pr.car
         driver_assignment = None
-        from accounts.models import DriverAssignment
+        from fleet.models import CarAssignment
         driver_assignment = (
-            DriverAssignment.objects.filter(car_id=car.pk, active=True)
-            .select_related("driver", "driver__user", "region")
+            CarAssignment.objects.filter(car_id=car.pk, end_date__isnull=True)
+            .select_related("driver", "driver__user", "car__region")
             .order_by("-start_date")
             .first()
         )

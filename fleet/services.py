@@ -68,20 +68,6 @@ def assign_driver_to_car(
     if driver.user_id and not driver.user.groups.filter(id=group.id).exists():
         driver.user.groups.add(group)
 
-    from accounts.models import DriverAssignment
-
-    today = timezone.localdate()
-    DriverAssignment.objects.filter(car=car, active=True).update(active=False, end_date=today)
-    DriverAssignment.objects.create(
-        driver=driver,
-        car=car,
-        region=car.region,
-        start_date=today,
-        end_date=None,
-        active=True,
-        notes=notes or "",
-    )
-
     return assignment, event
 
 
@@ -129,11 +115,6 @@ def return_car(
     has_open_maintenance = car.maintenance_requests.exclude(status="completed").exists()
     car.status = "maintenance" if has_open_maintenance else "available"
     car.save(update_fields=["status"])
-
-    from accounts.models import DriverAssignment
-
-    today = timezone.localdate()
-    DriverAssignment.objects.filter(car=car, active=True).update(active=False, end_date=today)
 
     return assignment, event
 

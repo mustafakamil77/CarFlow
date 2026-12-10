@@ -5,7 +5,7 @@ from django import forms
 from django.db import transaction
 from django.db.models import Q
 from django.core.exceptions import PermissionDenied
-from accounts.models import DriverAssignment
+from fleet.models import CarAssignment
 from accounts.permissions import is_hr_admin, require
 from .models import Employee, EmployeeLicense, LeaveRequest, LeaveBalance
 
@@ -92,8 +92,8 @@ def staff_list(request):
     employee_ids = [e.id for e in employees]
     if employee_ids:
         assignments = (
-            DriverAssignment.objects.filter(active=True, driver_id__in=employee_ids)
-            .select_related("region")
+            CarAssignment.objects.filter(end_date__isnull=True, driver_id__in=employee_ids)
+            .select_related("car__region")
         )
         region_by_employee = {a.driver_id: a.region for a in assignments}
     else:
@@ -112,7 +112,7 @@ def employee_profile(request, id):
         raise PermissionDenied
     license_obj, _ = EmployeeLicense.objects.get_or_create(employee=employee)
     assignment = (
-        DriverAssignment.objects.filter(active=True, driver=employee)
+        CarAssignment.objects.filter(end_date__isnull=True, driver=employee)
         .select_related("car")
         .first()
     )
