@@ -32,12 +32,10 @@ class LoginRequiredMiddleware:
 
     def _is_whitelisted(self, path):
         static_url = getattr(settings, "STATIC_URL", "/static/") or "/static/"
-        media_url = getattr(settings, "MEDIA_URL", "/media/") or "/media/"
         login_url = getattr(settings, "LOGIN_URL", "/accounts/login/")
 
         allowed_prefixes = {
             static_url,
-            media_url,
             "/r/",
             "/api/r/",
             "/b/",

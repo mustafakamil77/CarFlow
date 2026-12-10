@@ -17,8 +17,7 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include, re_path
 from django.conf import settings
-from django.conf.urls.static import static
-from django.views.static import serve
+from project.media import protected_media
 from django.views.generic import TemplateView, RedirectView
 from django.contrib.auth import views as auth_views
 from reports.views import (
@@ -28,6 +27,7 @@ from reports.views import (
     QRSubmitMaintenanceView,
     QRSubmitMileageView,
     VehicleQRReportView,
+    QRDocumentImageView,
     VehicleQRSuccessView,
 )
 
@@ -47,15 +47,16 @@ urlpatterns = [
     path('pending-requests/', include('pending_requests.urls')),
     path("r/success/", VehicleQRSuccessView.as_view(), name="qr_success"),
     path("r/<str:token>/", VehicleQRReportView.as_view(), name="qr_vehicle_report"),
+    path("r/<str:token>/documents/<int:doc_id>/", QRDocumentImageView.as_view(), name="qr_document_image"),
     path("api/r/<str:token>/mileage/", QRSubmitMileageView.as_view(), name="api_qr_mileage"),
     path("api/r/<str:token>/maintenance/", QRSubmitMaintenanceView.as_view(), name="api_qr_maintenance"),
     path("b/<str:token>/", BranchQRReportView.as_view(), name="qr_branch_report"),
     path("api/b/<str:token>/maintenance/", QRSubmitBranchMaintenanceView.as_view(), name="api_qr_branch_maintenance"),
 ]
 
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
-elif getattr(settings, "SERVE_MEDIA", False):
+# Uploaded files (documents, licences, accident photos) require login.
+# The public QR page reaches its car's documents through qr_document_image.
+if settings.DEBUG or getattr(settings, "SERVE_MEDIA", False):
     urlpatterns += [
-        re_path(r"^media/(?P<path>.*)$", serve, {"document_root": settings.MEDIA_ROOT}),
+        re_path(r"^media/(?P<path>.*)$", protected_media, name="media"),
     ]

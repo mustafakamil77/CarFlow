@@ -9,7 +9,9 @@ from django.conf import settings
 from django.core.cache import cache
 from django.db.models import Count, Sum
 from django.db.models.functions import TruncDate, TruncMonth
-from django.http import HttpResponse
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.html import escape
@@ -30,6 +32,8 @@ from bidi.algorithm import get_display
 
 from accounts.models import Region
 from project.http import get_client_ip
+from project.media import serve_media_file
+from project.ratelimit import is_rate_limited
 from accounts.permissions import CarMaintenanceReportAccessMixin, FleetManagerRequiredMixin
 from fleet.models import Branch, Car, CarAssignment, CarDocument, CarEvent
 from fuel.models import FuelLog
@@ -1175,7 +1179,11 @@ class VehicleQRReportView(TemplateView):
                 "number": doc.number,
                 "issue_date": doc.issue_date.strftime("%Y/%m/%d") if doc.issue_date else "-",
                 "expiry_date": doc.expiry_date.strftime("%Y/%m/%d") if doc.expiry_date else "-",
-                "image_url": doc.image.url if doc.image else "",
+                "image_url": (
+                    reverse("qr_document_image", kwargs={"token": self.vehicle.qr_token, "doc_id": doc.id})
+                    if doc.image
+                    else ""
+                ),
                 "status_key": status_key,
                 "status_label_ar": status_label_ar,
                 "status_label_en": status_label_en,
@@ -1207,100 +1215,160 @@ class BranchQRReportView(TemplateView):
         context["branch"] = self.branch
         return context
 
+QR_GENERIC_ERROR = "تعذر إرسال الطلب، حاول مرة أخرى / Could not submit the request, please try again."
+QR_RATE_LIMIT_ERROR = "عدد الطلبات كبير، حاول بعد قليل / Too many requests, please try again later."
+
+
+def _qr_rate_limited(request, scope, token):
+    ip = get_client_ip(request) or "unknown"
+    ip_limit, ip_window = getattr(settings, "QR_RATELIMIT_PER_IP", (10, 600))
+    token_limit, token_window = getattr(settings, "QR_RATELIMIT_PER_TOKEN", (30, 3600))
+    return is_rate_limited(f"qr:ip:{ip}", ip_limit, ip_window) or is_rate_limited(
+        f"qr:{scope}:{token}", token_limit, token_window
+    )
+
+
+def _qr_rate_limit_response():
+    return JsonResponse({"error": QR_RATE_LIMIT_ERROR}, status=429)
+
+
+def _qr_error_response(exc):
+    """Validation problems (e.g. a bad image) are shown to the submitter;
+    anything else is logged and hidden behind a generic message."""
+    if isinstance(exc, ValidationError):
+        return JsonResponse({"error": " ".join(exc.messages)}, status=400)
+    logger.exception("qr_submission_failed")
+    return JsonResponse({"error": QR_GENERIC_ERROR}, status=500)
+
+
+def _max_upload_bytes():
+    return int((getattr(settings, "CARFLOW_IMAGE_OPTIMIZATION", {}) or {}).get("max_upload_bytes", 5 * 1024 * 1024))
+
+
+def _validate_qr_images(images):
+    """Return an error JsonResponse, or None when the images are acceptable."""
+    if len(images) < 1 or len(images) > 10:
+        return JsonResponse({"error": "Please upload between 1 and 10 images"}, status=400)
+    max_bytes = _max_upload_bytes()
+    total_size = 0
+    for img in images:
+        size = int(getattr(img, "size", 0) or 0)
+        total_size += size
+        if size > max_bytes:
+            return JsonResponse({"error": f"Each image must be <= {max_bytes // (1024 * 1024)}MB"}, status=400)
+    if total_size > (max_bytes * 10):
+        return JsonResponse({"error": "Total images size is too large"}, status=400)
+    return None
+
+
+def _submitter_fields(request):
+    return {
+        "submitter_name": (request.POST.get("submitter_name") or "").strip(),
+        "submitter_contact": (request.POST.get("submitter_contact") or "").strip(),
+        "submitter_address": (request.POST.get("submitter_address") or "").strip(),
+        "raw_data": {
+            "ip": get_client_ip(request),
+            "ua": request.META.get("HTTP_USER_AGENT", ""),
+        },
+    }
+
+
+class QRDocumentImageView(View):
+    """Public access to a car document image, only through that car's QR token."""
+
+    def get(self, request, token, doc_id):
+        document = (
+            CarDocument.objects.select_related("car")
+            .filter(pk=doc_id, car__qr_token=token, car__qr_enabled=True)
+            .first()
+        )
+        if not document or not document.image:
+            raise Http404
+        return serve_media_file(request, document.image.name)
+
+
 class QRSubmitMileageView(View):
     def post(self, request, token):
         vehicle = Car.objects.filter(qr_token=token, qr_enabled=True).first()
         if not vehicle:
             return JsonResponse({'error': 'Invalid token'}, status=404)
+        if _qr_rate_limited(request, "car", token):
+            return _qr_rate_limit_response()
 
         try:
             mileage = int(request.POST.get('mileage', 0))
-            if mileage <= 0:
-                return JsonResponse({'error': 'Mileage must be a positive number'}, status=400)
+        except (TypeError, ValueError):
+            mileage = 0
+        if mileage <= 0:
+            return JsonResponse({'error': 'Mileage must be a positive number'}, status=400)
 
-            pending = PendingMileageReport.objects.create(
-                car=vehicle,
-                mileage=mileage,
-                submitter_name=(request.POST.get("submitter_name") or "").strip(),
-                submitter_contact=(request.POST.get("submitter_contact") or "").strip(),
-                submitter_address=(request.POST.get("submitter_address") or "").strip(),
-                raw_data={
-                    "ip": get_client_ip(request),
-                    "ua": request.META.get("HTTP_USER_AGENT", ""),
-                },
-            )
-            image = request.FILES.get("odometerImage")
-            if not image:
-                return JsonResponse({'error': 'Odometer image is required'}, status=400)
-            max_bytes = int((getattr(settings, "CARFLOW_IMAGE_OPTIMIZATION", {}) or {}).get("max_upload_bytes", 5 * 1024 * 1024))
-            if int(getattr(image, "size", 0) or 0) > max_bytes:
-                return JsonResponse({'error': f'Odometer image must be <= {max_bytes // (1024 * 1024)}MB'}, status=400)
-            pending.image = image
-            pending.save(update_fields=["image"])
+        image = request.FILES.get("odometerImage")
+        if not image:
+            return JsonResponse({'error': 'Odometer image is required'}, status=400)
+        max_bytes = _max_upload_bytes()
+        if int(getattr(image, "size", 0) or 0) > max_bytes:
+            return JsonResponse({'error': f'Odometer image must be <= {max_bytes // (1024 * 1024)}MB'}, status=400)
 
-            return JsonResponse(
-                {
-                    'success': True,
-                    'request_id': pending.id,
-                    'image_url': pending.image.url if pending.image else '',
-                    'received_at': timezone.now().strftime("%Y-%m-%d %H:%M:%S"),
-                }
-            )
-        except Exception as e:
-            return JsonResponse({'error': str(e)}, status=400)
+        try:
+            with transaction.atomic():
+                pending = PendingMileageReport.objects.create(
+                    car=vehicle,
+                    mileage=mileage,
+                    image=image,
+                    **_submitter_fields(request),
+                )
+        except Exception as exc:
+            return _qr_error_response(exc)
+
+        return JsonResponse(
+            {
+                'success': True,
+                'request_id': pending.id,
+                # Uploaded files need a login now; the form shows its local preview.
+                'image_url': '',
+                'received_at': timezone.now().strftime("%Y-%m-%d %H:%M:%S"),
+            }
+        )
+
 
 class QRSubmitMaintenanceView(View):
     def post(self, request, token):
         vehicle = Car.objects.filter(qr_token=token, qr_enabled=True).first()
         if not vehicle:
             return JsonResponse({'error': 'Invalid token'}, status=404)
+        if _qr_rate_limited(request, "car", token):
+            return _qr_rate_limit_response()
 
         description = request.POST.get('description', '').strip()
         if len(description) < 4 or len(description) > 1000:
             return JsonResponse({'error': 'Description must be between 4 and 1000 characters'}, status=400)
-            
+
         images = request.FILES.getlist('images')
-        if len(images) < 1 or len(images) > 10:
-            return JsonResponse({'error': 'Please upload between 1 and 10 images'}, status=400)
-
-        max_bytes = int((getattr(settings, "CARFLOW_IMAGE_OPTIMIZATION", {}) or {}).get("max_upload_bytes", 5 * 1024 * 1024))
-        total_size = 0
-        for img in images:
-            total_size += int(img.size or 0)
-            if int(getattr(img, "size", 0) or 0) > max_bytes:
-                return JsonResponse({'error': f'Each image must be <= {max_bytes // (1024 * 1024)}MB'}, status=400)
-
-        if total_size > (max_bytes * 10):
-            return JsonResponse({'error': 'Total images size is too large'}, status=400)
+        error = _validate_qr_images(images)
+        if error:
+            return error
 
         try:
-            pending = PendingMaintenanceReport.objects.create(
-                car=vehicle,
-                title="",
-                description=description,
-                status="pending",
-                submitter_name=(request.POST.get("submitter_name") or "").strip(),
-                submitter_contact=(request.POST.get("submitter_contact") or "").strip(),
-                submitter_address=(request.POST.get("submitter_address") or "").strip(),
-                raw_data={
-                    "ip": get_client_ip(request),
-                    "ua": request.META.get("HTTP_USER_AGENT", ""),
-                },
-            )
-            pending.title = f"طلب صيانة {pending.id}"
-            pending.save(update_fields=["title"])
-
-            if images:
+            with transaction.atomic():
+                pending = PendingMaintenanceReport.objects.create(
+                    car=vehicle,
+                    title="",
+                    description=description,
+                    status="pending",
+                    **_submitter_fields(request),
+                )
+                pending.title = f"طلب صيانة {pending.id}"
+                pending.save(update_fields=["title"])
                 for img in images:
                     PendingMaintenanceImage.objects.create(report=pending, image=img)
+        except Exception as exc:
+            return _qr_error_response(exc)
 
-            return JsonResponse({
-                'success': True,
-                'request_id': pending.id,
-                'received_at': timezone.now().strftime("%Y-%m-%d %H:%M:%S")
-            })
-        except Exception as e:
-            return JsonResponse({'error': str(e)}, status=400)
+        return JsonResponse({
+            'success': True,
+            'request_id': pending.id,
+            'received_at': timezone.now().strftime("%Y-%m-%d %H:%M:%S")
+        })
 
 
 class QRSubmitBranchMaintenanceView(View):
@@ -1308,52 +1376,39 @@ class QRSubmitBranchMaintenanceView(View):
         branch = Branch.objects.filter(qr_token=token, qr_enabled=True, is_active=True).first()
         if not branch:
             return JsonResponse({"error": "Invalid token"}, status=404)
+        if _qr_rate_limited(request, "branch", token):
+            return _qr_rate_limit_response()
 
         description = request.POST.get("description", "").strip()
         if len(description) < 4 or len(description) > 1000:
             return JsonResponse({"error": "Description must be between 4 and 1000 characters"}, status=400)
 
         images = request.FILES.getlist("images")
-        if len(images) < 1 or len(images) > 10:
-            return JsonResponse({"error": "Please upload between 1 and 10 images"}, status=400)
-
-        max_bytes = int((getattr(settings, "CARFLOW_IMAGE_OPTIMIZATION", {}) or {}).get("max_upload_bytes", 5 * 1024 * 1024))
-        total_size = 0
-        for img in images:
-            total_size += int(img.size or 0)
-            if int(getattr(img, "size", 0) or 0) > max_bytes:
-                return JsonResponse({"error": f"Each image must be <= {max_bytes // (1024 * 1024)}MB"}, status=400)
-
-        if total_size > (max_bytes * 10):
-            return JsonResponse({"error": "Total images size is too large"}, status=400)
+        error = _validate_qr_images(images)
+        if error:
+            return error
 
         try:
-            pending = PendingMaintenanceReport.objects.create(
-                car=None,
-                branch=branch,
-                title="",
-                description=description,
-                status="pending",
-                submitter_name=(request.POST.get("submitter_name") or "").strip(),
-                submitter_contact=(request.POST.get("submitter_contact") or "").strip(),
-                submitter_address=(request.POST.get("submitter_address") or "").strip(),
-                raw_data={
-                    "ip": get_client_ip(request),
-                    "ua": request.META.get("HTTP_USER_AGENT", ""),
-                },
-            )
-            pending.title = f"طلب صيانة فرع {pending.id}"
-            pending.save(update_fields=["title"])
+            with transaction.atomic():
+                pending = PendingMaintenanceReport.objects.create(
+                    car=None,
+                    branch=branch,
+                    title="",
+                    description=description,
+                    status="pending",
+                    **_submitter_fields(request),
+                )
+                pending.title = f"طلب صيانة فرع {pending.id}"
+                pending.save(update_fields=["title"])
+                for img in images:
+                    PendingMaintenanceImage.objects.create(report=pending, image=img)
+        except Exception as exc:
+            return _qr_error_response(exc)
 
-            for img in images:
-                PendingMaintenanceImage.objects.create(report=pending, image=img)
-
-            return JsonResponse(
-                {
-                    "success": True,
-                    "request_id": pending.id,
-                    "received_at": timezone.now().strftime("%Y-%m-%d %H:%M:%S"),
-                }
-            )
-        except Exception as e:
-            return JsonResponse({"error": str(e)}, status=400)
+        return JsonResponse(
+            {
+                "success": True,
+                "request_id": pending.id,
+                "received_at": timezone.now().strftime("%Y-%m-%d %H:%M:%S"),
+            }
+        )
