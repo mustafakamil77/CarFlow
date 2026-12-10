@@ -343,6 +343,15 @@ class CarAssignment(models.Model):
     class Meta:
         ordering = ["-start_date"]
 
+    @property
+    def active(self):
+        return self.end_date is None
+
+    @property
+    def region(self):
+        return self.car.region
+
+
 class CarEvent(models.Model):
 
     EVENT_TYPES = [

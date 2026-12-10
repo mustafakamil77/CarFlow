@@ -156,12 +156,12 @@ class PendingRequestListView(PendingStaffAccessMixin, ListView):
             reverse=True
         )
 
-        from accounts.models import DriverAssignment
+        from fleet.models import CarAssignment
 
         car_ids = [r.car_id for r in all_requests if getattr(r, "car_id", None)]
         assignments = (
-            DriverAssignment.objects.filter(car_id__in=car_ids, active=True)
-            .select_related("driver__user", "driver__department", "region", "car__region", "car__department")
+            CarAssignment.objects.filter(car_id__in=car_ids, end_date__isnull=True)
+            .select_related("driver__user", "driver__department", "car__region", "car__department")
             .order_by("-start_date")
         )
         assignment_by_car_id = {}
@@ -248,12 +248,12 @@ class PendingRequestDetailView(StaffRequiredMixin, DetailView):
         if not req:
             return ctx
 
-        from accounts.models import DriverAssignment
+        from fleet.models import CarAssignment
 
         if getattr(req, "car_id", None):
             assignment = (
-                DriverAssignment.objects.filter(car_id=req.car_id, active=True)
-                .select_related("driver__user", "driver__department", "region", "car__region", "car__department")
+                CarAssignment.objects.filter(car_id=req.car_id, end_date__isnull=True)
+                .select_related("driver__user", "driver__department", "car__region", "car__department")
                 .order_by("-start_date")
                 .first()
             )

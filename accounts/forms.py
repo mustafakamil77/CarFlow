@@ -1,15 +1,5 @@
 from django import forms
 from django.core.validators import RegexValidator
-from .models import DriverAssignment
-
-
-class DriverAssignmentForm(forms.ModelForm):
-    class Meta:
-        model = DriverAssignment
-        fields = ["driver", "car", "region", "start_date", "end_date", "active", "notes"]
-        widgets = {
-            "region": forms.Select(attrs={"class": "border rounded p-2 w-full"}),
-        }
 
 
 class UserProfileUpdateForm(forms.Form):

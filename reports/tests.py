@@ -499,15 +499,15 @@ class VehicleQRReportTests(TestCase):
 
     def test_ar_function_applies_reshaping_and_bidi(self):
         value = "سجل صيانة السيارة CAR-53"
-        with patch("reports.views.arabic_reshaper.reshape", side_effect=lambda x: f"RESHAPED::{x}") as mock_reshape:
-            with patch("reports.views.get_display", side_effect=lambda x: f"BIDI::{x}") as mock_bidi:
+        with patch("reports.views.pdf_utils.arabic_reshaper.reshape", side_effect=lambda x: f"RESHAPED::{x}") as mock_reshape:
+            with patch("reports.views.pdf_utils.get_display", side_effect=lambda x: f"BIDI::{x}") as mock_bidi:
                 result = ar(value)
         self.assertEqual(result, "BIDI::RESHAPED::سجل صيانة السيارة CAR-53")
         mock_reshape.assert_called_once_with(value)
         mock_bidi.assert_called_once_with("RESHAPED::سجل صيانة السيارة CAR-53")
 
     def test_all_pdf_text_helpers_use_arabic_shaping_pipeline(self):
-        with patch("reports.views.ar", side_effect=lambda x: f"AR::{x}") as mock_ar:
+        with patch("reports.views.pdf_utils.ar", side_effect=lambda x: f"AR::{x}") as mock_ar:
             self.assertEqual(_rtl_text("الصفحة"), "AR::الصفحة")
             self.assertEqual(_canvas_rtl_text("الصفحة"), "AR::الصفحة")
             self.assertEqual(mock_ar.call_count, 2)
@@ -524,8 +524,8 @@ class VehicleQRReportTests(TestCase):
             fontSize = 10
 
         text = "السياره يوجد فيها ريحه شياط وبطلت وما دارت"
-        with patch("reports.views.ar", side_effect=lambda x: x):
-            with patch("reports.views.pdfmetrics.stringWidth", side_effect=lambda text, *_: len(text) * 5):
+        with patch("reports.views.pdf_utils.ar", side_effect=lambda x: x):
+            with patch("reports.views.pdf_utils.pdfmetrics.stringWidth", side_effect=lambda text, *_: len(text) * 5):
                 lines = _wrap_rtl_text_lines(text, DummyStyle(), max_width=70)
 
         self.assertGreater(len(lines), 1)
@@ -582,7 +582,7 @@ class VehicleQRReportTests(TestCase):
             odometer=1000,
         )
 
-        with patch("reports.views._get_pdf_font_family", side_effect=ArabicPdfFontConfigurationError("missing fonts")):
+        with patch("reports.views.maintenance_report._get_pdf_font_family", side_effect=ArabicPdfFontConfigurationError("missing fonts")):
             response = self.client.get(reverse("reports:car_maintenance_report_pdf"), {"car": car.pk})
         self.assertEqual(response.status_code, 500)
         self.assertContains(response, "الخطوط العربية غير مهيأة", status_code=500)

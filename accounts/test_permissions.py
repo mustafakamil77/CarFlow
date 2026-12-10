@@ -1,15 +1,13 @@
 """Role-based access tests: each role can reach what it needs and nothing else."""
 
-from datetime import date
-
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.test import TestCase, override_settings
 from django.test.client import RequestFactory
 from django.urls import reverse
+from django.utils import timezone
 
-from accounts.models import DriverAssignment
-from fleet.models import Car, CarDocument
+from fleet.models import Car, CarAssignment, CarDocument
 from maintenance.models import MaintenanceRequest
 from project.http import get_client_ip
 from staff.models import Employee
@@ -48,7 +46,7 @@ class RoleAccessTests(TestCase):
         cls.other_car = Car.objects.create(plate_number="OTH-1", brand="Toyota", vehicle_type="Sedan", year=2024, status="available")
         cls.driver_employee = Employee.objects.create(user=cls.driver, first_name="Ali", role="driver")
         cls.other_employee = Employee.objects.create(first_name="Omar", role="staff")
-        DriverAssignment.objects.create(driver=cls.driver_employee, car=cls.my_car, start_date=date(2026, 1, 1), active=True)
+        CarAssignment.objects.create(driver=cls.driver_employee, car=cls.my_car, start_date=timezone.now(), start_odometer=0)
         cls.document = CarDocument.objects.create(car=cls.other_car, document_type="insurance", number="INS-1")
         cls.maintenance = MaintenanceRequest.objects.create(car=cls.other_car, title="Brakes", description="Brakes need checking")
 
@@ -85,8 +83,7 @@ class RoleAccessTests(TestCase):
             reverse("fleet:car_cost_create", args=[self.other_car.pk]),
             reverse("fleet:car_accident_create", args=[self.other_car.pk]),
             reverse("fleet:car_image_upload", args=[self.other_car.pk]),
-            reverse("accounts:assignment_list"),
-            reverse("accounts:assignment_create"),
+            reverse("fleet:car_handover", args=[self.other_car.pk]),
             reverse("fuel:upload"),
         ]
         for url in urls:

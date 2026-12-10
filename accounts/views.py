@@ -2,34 +2,15 @@ import json
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import JsonResponse
-from django.shortcuts import redirect
 from django.views import View
-from django.views.generic import TemplateView, ListView
-from django.views.generic.edit import FormView
+from django.views.generic import TemplateView
 from staff.models import Employee
 
-from .forms import DriverAssignmentForm, UserProfilePhotoForm, UserProfileUpdateForm
-from .models import DriverAssignment
-from .permissions import FleetManagerRequiredMixin
+from .forms import UserProfilePhotoForm, UserProfileUpdateForm
 
 
 class DashboardView(TemplateView):
     template_name = "accounts/dashboard.html"
-
-
-class DriverAssignmentListView(FleetManagerRequiredMixin, ListView):
-    model = DriverAssignment
-    paginate_by = 20
-    template_name = "accounts/assignment_list.html"
-
-
-class DriverAssignmentCreateView(FleetManagerRequiredMixin, FormView):
-    form_class = DriverAssignmentForm
-    template_name = "accounts/assignment_create.html"
-
-    def form_valid(self, form):
-        instance = form.save()
-        return redirect("accounts:assignment_list")
 
 
 class UserProfileView(LoginRequiredMixin, TemplateView):

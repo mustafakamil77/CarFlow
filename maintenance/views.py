@@ -180,12 +180,12 @@ class MaintenanceRequestListView(CentralMaintenanceAccessMixin, ListView):
 
         object_list = list(context["object_list"])
 
-        from accounts.models import DriverAssignment
+        from fleet.models import CarAssignment
 
         car_ids = [r.car_id for r in object_list if r.car_id]
         assignments = (
-            DriverAssignment.objects.filter(car_id__in=car_ids, active=True)
-            .select_related("driver__user", "region")
+            CarAssignment.objects.filter(car_id__in=car_ids, end_date__isnull=True)
+            .select_related("driver__user", "car__region")
             .order_by("-start_date")
         )
         assignment_by_car_id = {}
@@ -449,12 +449,12 @@ class MaintenanceRequestReportView(MaintenanceStaffRequiredMixin, DetailView):
         req = self.object
         ctx["days_in_maintenance"] = req.get_days_in_maintenance()
 
-        from accounts.models import DriverAssignment
+        from fleet.models import CarAssignment
 
         if req.car_id:
             assignment = (
-                DriverAssignment.objects.filter(car=req.car, active=True)
-                .select_related("driver__user", "driver__department", "region", "car__region", "car__department")
+                CarAssignment.objects.filter(car=req.car, end_date__isnull=True)
+                .select_related("driver__user", "driver__department", "car__region", "car__department")
                 .order_by("-start_date")
                 .first()
             )
