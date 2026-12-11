@@ -1,58 +1,36 @@
 {% extends "base.html" %}
+{% load static i18n %}
 {% block content %}
-<div class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
-  <section class="max-w-3xl mx-auto bg-white rounded-lg shadow-sm border border-gray-200 p-8">
-    <h1 class="text-xl font-bold text-gray-800 mb-6">Return Car</h1>
-    <div class="mb-4 text-sm text-gray-600">
-      <span class="font-medium">Car:</span>
-      <span class="ml-1">{{ car.plate_number }} — {{ car.brand }} {{ car.model }} ({{ car.year }})</span>
-    </div>
-    {% if current_assignment %}
-    <div class="mb-4 text-sm text-gray-600">
-      <span class="font-medium">Current Driver:</span>
-      <span class="ml-1">
-        {% if current_assignment.driver.user %}
-          {{ current_assignment.driver.user.get_full_name|default:current_assignment.driver.user.username }}
-        {% else %}
-          {{ current_assignment.driver.first_name }} {{ current_assignment.driver.last_name }}
-        {% endif %}
-      </span>
-    </div>
-    {% endif %}
-    <form method="post" enctype="multipart/form-data">
-      {% csrf_token %}
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div class="space-y-1">
-          <label class="block text-sm font-semibold text-gray-700">Odometer</label>
-          {{ form.end_odometer }}
-        </div>
-      
-        <div class="space-y-1 md:col-span-2">
-          <label class="block text-sm font-semibold text-gray-700">Notes</label>
-          {{ form.notes }}
-        </div>
-        
-        <div class="space-y-1">
-          <label class="block text-sm font-semibold text-gray-700">Front Image</label>
-          {{ form.image_front }}
-        </div>
-        <div class="space-y-1">
-          <label class="block text-sm font-semibold text-gray-700">Rear Image</label>
-          {{ form.image_rear }}
-        </div>
-        <div class="space-y-1 md:col-span-2">
-          <label class="block text-sm font-semibold text-gray-700">Interior Image</label>
-          {{ form.image_interior }}
-        </div>
+<div class="mx-auto flex max-w-3xl flex-col gap-5">
+  <header class="flex flex-col gap-1">
+    <nav aria-label="{% translate 'Breadcrumb' %}" class="text-sm text-slate-600"><a href="{% url 'fleet:car_list' %}" class="cf-link">{% translate "Vehicles" %}</a> <span aria-hidden="true">/</span> <a href="{% url 'fleet:car_detail' car.pk %}" class="cf-link">{{ car.plate_number }}</a></nav>
+    <h1 class="text-2xl font-bold">{% translate "Return vehicle" %}</h1>
+    <p class="text-[15px] text-slate-600">{{ car.plate_number }} · {{ car.brand }} · {{ car.year }}{% if current_assignment %} · {% blocktranslate with driver=current_assignment.driver %}Driver: {{ driver }}{% endblocktranslate %}{% endif %}</p>
+  </header>
+
+  <form method="post" enctype="multipart/form-data" class="flex flex-col gap-5" novalidate {% include "fleet/_image_compress_attrs.html" %}>
+    {% csrf_token %}
+    {% include "partials/form_errors.html" %}
+    <section class="cf-card grid gap-4 p-5 sm:grid-cols-2">
+      {% include "partials/form_field.html" with field=form.end_odometer %}
+      {% include "partials/form_field.html" with field=form.notes span="sm:col-span-2" %}
+    </section>
+    <section class="cf-card flex flex-col gap-4 p-5">
+      <div class="flex flex-col gap-1">
+        <h2 class="text-[17px] font-semibold">{% translate "Photos" %}</h2>
+        <p class="text-sm text-slate-600">{% translate "JPEG or PNG. Large photos are compressed to 150 KB on your device." %}</p>
       </div>
-      {% if form.non_field_errors %}
-      <div class="mt-4 text-sm text-red-600">{{ form.non_field_errors }}</div>
-      {% endif %}
-      <div class="flex items-center justify-end gap-3 pt-6">
-        <a href="{% url 'fleet:car_detail' car.pk %}" class="rounded-md bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 border border-gray-300 shadow-sm hover:bg-gray-50">Cancel</a>
-        <button type="submit" class="rounded-md bg-green-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-green-700">Confirm Return</button>
+      <div class="grid gap-3 sm:grid-cols-2">
+        {% include "fleet/_image_field.html" with field=form.image_front %}
+        {% include "fleet/_image_field.html" with field=form.image_rear %}
+        {% include "fleet/_image_field.html" with field=form.image_interior %}
       </div>
-    </form>
-  </section>
+    </section>
+    <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <a href="{% url 'fleet:car_detail' car.pk %}" class="cf-btn cf-btn-secondary">{% translate "Cancel" %}</a>
+      <button type="submit" class="cf-btn cf-btn-primary">{% translate "Confirm return" %}</button>
+    </div>
+  </form>
 </div>
 {% endblock %}
+{% block extra_js %}<script src="{% static 'js/image_compress.js' %}" defer></script>{% endblock %}

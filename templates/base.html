@@ -1,52 +1,49 @@
 <!DOCTYPE html>
-<html lang="en">
+{% load static i18n %}{% get_current_language as LANGUAGE_CODE %}{% get_current_language_bidi as LANGUAGE_BIDI %}
+<html lang="{{ LANGUAGE_CODE }}" dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}">
 <head>
-{% load static %}
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CarFlow - Fleet Management</title>
-<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<script>
-tailwind.config = {
-  theme: {
-    extend: {
-      fontFamily: { sans: ['Inter','sans-serif'] },
-      colors: { sidebar: '#1e293b', main: '#f1f5f9' }
-    }
-  }
-}
-</script>
-{% if debug %}
-<link rel="stylesheet" href="{% static 'css/base.css' %}">
-<link rel="stylesheet" href="{% static 'css/layout.css' %}">
-{% else %}
-<link rel="stylesheet" href="{% static 'css/base.min.css' %}">
-<link rel="stylesheet" href="{% static 'css/layout.min.css' %}">
-{% endif %}
-{% block extra_css %}{% endblock %}
-<style>
-body{font-family:'Inter',sans-serif;background-color:#f3f4f6}
-::-webkit-scrollbar{width:8px}
-::-webkit-scrollbar-track{background:#f1f1f1}
-::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:4px}
-::-webkit-scrollbar-thumb:hover{background:#94a3b8}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>{% block title %}{% if nav_current %}{{ nav_current.label }} · {% endif %}CarFlow{% endblock %}</title>
+{% include "partials/pwa_head.html" %}
+<link rel="preload" href="{% static 'fonts/ibm-plex-sans-arabic/plex-arabic-400.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
+{# Font Awesome is still used inside page content; it goes once every page is redesigned. #}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-{% load l10n %}
-{% csrf_token %}
+{% block extra_css %}{% endblock %}
 <meta name="csrf-token" content="{{ csrf_token }}">
 </head>
-<body class="flex h-[100dvh] md:h-screen overflow-hidden bg-main bg-slate-100">
-<div id="sidebar-backdrop" class="fixed inset-0 bg-black/30 z-30 hidden md:hidden"></div>
+<body class="flex h-[100dvh] overflow-hidden bg-main font-sans text-slate-900 antialiased">
+<a href="#main" class="sr-only z-[60] rounded-[10px] bg-accent px-4 py-2 text-white focus:not-sr-only focus:fixed focus:start-3 focus:top-3">{% translate "Skip to content" %}</a>
+<div data-drawer-backdrop hidden class="fixed inset-0 z-40 bg-slate-900/40 md:hidden"></div>
 {% include "partials/sidebar.html" %}
-<div class="flex-1 flex flex-col h-full overflow-hidden">
-{% include "partials/navbar.html" %}
-<main class="flex-1 overflow-x-hidden overflow-y-auto bg-main p-4 sm:p-6 lg:p-8">
+<div class="flex h-full min-w-0 flex-1 flex-col">
+<header class="z-20 flex h-14 shrink-0 items-center justify-between gap-3 bg-ink pe-2 ps-3 text-white md:h-16 md:border-b md:border-slate-200 md:bg-white md:px-8 md:text-slate-900">
+  <a href="{% url 'home' %}" class="flex items-center gap-2.5 md:hidden">
+    <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-accent">{% include "partials/nav_icon.html" with icon="car" cls="h-[18px] w-[18px] text-white" %}</span>
+    <span class="text-[17px] font-bold">CarFlow</span>
+  </a>
+  <p class="hidden min-w-0 truncate text-lg font-semibold md:block">{% block page_title %}{% if nav_current %}{{ nav_current.label }}{% else %}CarFlow{% endif %}{% endblock %}</p>
+  <div class="flex items-center gap-1">
+    <div class="md:hidden">{% include "partials/language_switch.html" with variant="compact" %}</div>
+    {% include "partials/notification_bell.html" %}
+  </div>
+</header>
+<main id="main" tabindex="-1" class="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 focus:outline-none">
+{% include "partials/install_card.html" %}
+{% if messages %}
+<ul class="mb-4 flex flex-col gap-2" role="status">
+  {% for message in messages %}
+  <li class="rounded-xl border px-4 py-3 text-sm {% if message.level_tag == 'error' %}border-red-200 bg-red-50 text-red-800{% elif message.level_tag == 'warning' %}border-amber-200 bg-amber-50 text-amber-900{% elif message.level_tag == 'success' %}border-green-200 bg-green-50 text-green-800{% else %}border-accent-100 bg-accent-50 text-slate-800{% endif %}">{{ message }}</li>
+  {% endfor %}
+</ul>
+{% endif %}
 {% block content %}{% endblock %}
 </main>
+{% include "partials/bottom_nav.html" %}
 </div>
-<script type="module" src="{% static 'js/app.js' %}"></script>
+<script src="{% static 'js/app.js' %}" defer></script>
+<script src="{% static 'js/notifications.js' %}" defer></script>
 {% block extra_js %}{% endblock %}
 </body>
 </html>

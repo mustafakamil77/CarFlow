@@ -14,6 +14,7 @@ from datetime import timedelta
 from ..services import assign_driver_to_car, return_car
 from django.http import HttpResponse
 from django.core.cache import cache
+from django.utils.translation import gettext_lazy as _
 
 
 def _build_handover_pdf_bytes(*, car, event, assignment, kind):
@@ -235,7 +236,7 @@ class CarHandoverEventEditView(ManagerRequiredMixin, FormView):
 
         cache.delete(f"fleet:handover:report:{self.event.pk}")
         cache.delete(f"fleet:handover:voucher:{self.event.pk}")
-        messages.success(self.request, "Handover updated successfully.")
+        messages.success(self.request, _("Handover updated successfully."))
         return redirect("fleet:handover_detail", car_pk=self.car.pk, event_pk=self.event.pk)
 
 
@@ -257,7 +258,7 @@ class CarHandoverEventDeleteView(ManagerRequiredMixin, TemplateView):
         cache.delete(f"fleet:handover:report:{self.event.pk}")
         cache.delete(f"fleet:handover:voucher:{self.event.pk}")
         self.event.delete()
-        messages.success(request, "Handover deleted successfully.")
+        messages.success(request, _("Handover deleted successfully."))
         return redirect("fleet:car_detail", pk=self.car.pk)
 
 
@@ -391,7 +392,7 @@ class CarHandoverView(ManagerRequiredMixin, FormView):
         except Exception as e:
             form.add_error(None, str(e))
             return self.form_invalid(form)
-        messages.success(self.request, "Car handed over successfully.")
+        messages.success(self.request, _("Car handed over successfully."))
         return redirect("fleet:car_detail", pk=self.car.pk)
 
 
@@ -437,5 +438,5 @@ class CarReturnView(ManagerRequiredMixin, FormView):
         except Exception as e:
             form.add_error(None, str(e))
             return self.form_invalid(form)
-        messages.success(self.request, "Car returned successfully.")
+        messages.success(self.request, _("Car returned successfully."))
         return redirect("fleet:car_detail", pk=self.car.pk)

@@ -9,10 +9,10 @@
       <h1 class="text-xl sm:text-2xl font-semibold text-slate-900">رفض الطلب</h1>
       <p class="text-sm text-slate-500">
         رفض 
-        {% if request.mileage %}
-          تقرير العداد للمركبة {{ request.target_display }}
-        {% elif request.description %}
-          طلب الصيانة {% if request.branch %}للفرع{% else %}للمركبة{% endif %} {{ request.target_display }}
+        {% if pending_request.mileage %}
+          تقرير العداد للمركبة {{ pending_request.target_display }}
+        {% elif pending_request.description %}
+          طلب الصيانة {% if pending_request.branch %}للفرع{% else %}للمركبة{% endif %} {{ pending_request.target_display }}
         {% endif %}
       </p>
     </div>
@@ -49,7 +49,7 @@
             <i class="fa-solid fa-xmark"></i>
             تأكيد الرفض
           </button>
-          <a href="{% url 'pending_requests:request_detail' request_type=request_type pk=request.pk %}" class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+          <a href="{% url 'pending_requests:request_detail' request_type=request_type pk=pending_request.pk %}" class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
             <i class="fa-solid fa-arrow-right"></i>
             إلغاء
           </a>

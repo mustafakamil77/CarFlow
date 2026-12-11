@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 from fleet.models import Branch, Car
 from maintenance.models import MaintenanceCategory
@@ -9,9 +10,9 @@ class PendingRequest(models.Model):
     Abstract base model for all pending QR code requests.
     """
     STATUS_CHOICES = [
-        ("pending", "Pending"),
-        ("approved", "Approved"),
-        ("rejected", "Rejected"),
+        ("pending", _("Pending")),
+        ("approved", _("Approved")),
+        ("rejected", _("Rejected")),
     ]
 
     car = models.ForeignKey(

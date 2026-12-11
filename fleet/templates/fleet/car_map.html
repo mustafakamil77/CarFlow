@@ -1,36 +1,13 @@
 {% extends "base.html" %}
-{% block extra_css %}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<style>
-#map { height: min(70vh, calc(100dvh - 14rem)); }
-@media (max-width: 480px) {
-  #map { height: calc(100dvh - 16rem); }
-}
-</style>
-{% endblock %}
+{% load i18n %}
 {% block content %}
-<div class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
-  <section class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
-    <div class="flex items-center justify-between gap-3 mb-4">
-      <h1 class="text-xl sm:text-2xl font-semibold text-gray-900">Vehicle Map</h1>
-    </div>
-    <div id="map" class="rounded border border-gray-200"></div>
-  </section>
+<div class="mx-auto flex max-w-2xl flex-col gap-5">
+  <h1 class="text-2xl font-bold">{% translate "Vehicle map" %}</h1>
+  <div class="cf-card flex flex-col items-center gap-3 px-6 py-12 text-center">
+    {% include "partials/nav_icon.html" with icon="car" cls="h-9 w-9 text-slate-400" %}
+    <p class="font-semibold">{% translate "Vehicle locations are not tracked yet." %}</p>
+    <p class="text-sm text-slate-600">{% translate "The map will show vehicles once they report their location." %}</p>
+    <a href="{% url 'fleet:car_list' %}" class="cf-btn cf-btn-secondary mt-2">{% translate "Back to vehicles" %}</a>
+  </div>
 </div>
-{% endblock %}
-{% block extra_js %}
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-  const cars = {{ cars|safe }};
-  const map = L.map('map').setView([0, 0], 2);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
-  cars.forEach(c => {
-    const marker = L.marker([c.current_latitude, c.current_longitude]).addTo(map);
-    marker.bindPopup(`${c.plate_number} ${c.brand} ${c.vehicle_type}`);
-  });
-  if (cars.length > 0) {
-    const group = L.featureGroup(cars.map(c => L.marker([c.current_latitude, c.current_longitude])));
-    map.fitBounds(group.getBounds(), { padding: [20, 20] });
-  }
-</script>
 {% endblock %}

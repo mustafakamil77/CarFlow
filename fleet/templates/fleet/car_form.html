@@ -1,94 +1,64 @@
 {% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% if view.object %}{% translate "Edit vehicle" %}{% else %}{% translate "Add vehicle" %}{% endif %} · CarFlow{% endblock %}
 {% block content %}
-<div class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8" data-purpose="main-content-scroll-container">
-  <section class="max-w-4xl mx-auto bg-white rounded-lg shadow-sm border border-gray-200 p-10" data-purpose="vehicle-form-card">
-    <h1 class="text-xl font-bold text-gray-800 mb-6">
-      {{ view.object|yesno:'Edit Vehicle,Add New Vehicle' }}
-    </h1>
-    <form method="post" enctype="multipart/form-data">
-      {% csrf_token %}
-      <!-- Basic Information -->
-      <div class="mb-8">
-        <h2 class="font-bold text-gray-900 mb-4 text-xl">Basic Information</h2>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div class="space-y-1">
-            <label class="block text-sm font-semibold text-gray-700">Vehicle Type</label>
-            {{ form.vehicle_type }}
-          </div>
-          <div class="space-y-1">
-            <label class="block text-sm font-semibold text-gray-700">Make (Brand)</label>
-            {{ form.brand }}
-          </div>
-          <div class="space-y-1">
-            <label class="block text-sm font-semibold text-gray-700">Year</label>
-            {{ form.year }}
-          </div>
-        </div>
+<div class="mx-auto flex max-w-4xl flex-col gap-5">
+  <header class="flex flex-col gap-1">
+    <nav aria-label="{% translate 'Breadcrumb' %}" class="text-sm text-slate-600"><a href="{% url 'fleet:car_list' %}" class="cf-link">{% translate "Vehicles" %}</a>{% if view.object %} <span aria-hidden="true">/</span> <a href="{% url 'fleet:car_detail' view.object.pk %}" class="cf-link">{{ view.object.plate_number }}</a>{% endif %}</nav>
+    <h1 class="text-2xl font-bold">{% if view.object %}{% translate "Edit vehicle" %}{% else %}{% translate "Add vehicle" %}{% endif %}</h1>
+  </header>
+
+  <form method="post" enctype="multipart/form-data" class="flex flex-col gap-5" novalidate>
+    {% csrf_token %}
+    {% include "partials/form_errors.html" %}
+
+    <section class="cf-card flex flex-col gap-4 p-5">
+      <h2 class="text-[17px] font-semibold">{% translate "Vehicle" %}</h2>
+      <div class="grid gap-4 md:grid-cols-3">
+        {% include "partials/form_field.html" with field=form.plate_number %}
+        {% include "partials/form_field.html" with field=form.brand %}
+        {% include "partials/form_field.html" with field=form.vehicle_type %}
+        {% include "partials/form_field.html" with field=form.year %}
+        {% include "partials/form_field.html" with field=form.vin span="md:col-span-2" %}
       </div>
-      <!-- Identification -->
-      <div class="mb-8">
-        <h2 class="font-bold text-gray-900 mb-4 text-xl">Identification</h2>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div class="space-y-1 md:col-span-1">
-            <label class="block text-sm font-semibold text-gray-700">License Plate</label>
-            {{ form.plate_number }}
-          </div>
-          <div class="space-y-1">
-            <label class="block text-sm font-semibold text-gray-700">VIN</label>
-            {{ form.vin }}
-          </div>
-          <div class="space-y-1">
-            <label class="block text-sm font-semibold text-gray-700">Status</label>
-            {{ form.status }}
-          </div>
-          <div class="space-y-1">
-            <label class="block text-sm font-semibold text-gray-700">Region</label>
-            {{ form.region }}
-          </div>
-          <div class="space-y-1">
-            <label class="block text-sm font-semibold text-gray-700">القسم</label>
-            {{ form.department }}
-          </div>
-        </div>
+    </section>
+
+    <section class="cf-card flex flex-col gap-4 p-5">
+      <h2 class="text-[17px] font-semibold">{% translate "Status and location" %}</h2>
+      <div class="grid gap-4 md:grid-cols-3">
+        {% include "partials/form_field.html" with field=form.status %}
+        {% include "partials/form_field.html" with field=form.region %}
+        {% include "partials/form_field.html" with field=form.department %}
+        {% include "partials/form_field.html" with field=form.notes span="md:col-span-3" %}
       </div>
-      <!-- Notes -->
-      <div class="mb-8">
-        <h2 class="font-bold text-gray-900 mb-4 text-xl">Notes</h2>
-        {{ form.notes }}
+    </section>
+
+    <section class="cf-card flex flex-col gap-4 p-5">
+      <div class="flex flex-col gap-1">
+        <h2 class="text-[17px] font-semibold">{% translate "Photos" %}</h2>
+        <p class="text-sm text-slate-600">{% translate "Optional. Up to five photos: front, left, right, rear and interior." %}</p>
       </div>
-      <!-- Photos -->
-      <div class="mb-8">
-        <h2 class="font-bold text-gray-900 mb-4 text-xl">Photos</h2>
-        <p class="text-sm text-slate-600 mb-3">أضف حتى 5 صور اختيارية للمواضع: Front, Left, Right, Rear, Interior.</p>
-        {% if formset and image_form_pairs %}
-          {{ formset.management_form }}
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {% for f,label in image_form_pairs %}
-            <div class="p-4 border rounded-lg bg-gray-50">
-              <div class="mb-2">
-                <span class="block text-sm font-semibold text-gray-700">{{ label }}</span>
-                {{ f.id }}
-                {{ f.position }}
-              </div>
-              <div class="mb-2">
-                <label class="block text-sm font-semibold text-gray-700">Image</label>
-                {{ f.image }}
-              </div>
-            </div>
-            {% endfor %}
-          </div>
-        {% else %}
-          <p class="text-sm text-slate-500">You can add images after creating the car.</p>
-        {% endif %}
+      {% if formset and image_form_pairs %}
+      {{ formset.management_form }}
+      <div class="grid gap-3 md:grid-cols-2">
+        {% for f, label in image_form_pairs %}
+        <fieldset class="flex flex-col gap-3 rounded-xl border border-slate-200 p-4">
+          <legend class="px-1 text-sm font-semibold">{{ label }}</legend>
+          {{ f.id }}
+          {% include "partials/form_field.html" with field=f.position %}
+          {% include "partials/form_field.html" with field=f.image %}
+        </fieldset>
+        {% endfor %}
       </div>
-      <!-- Footer -->
-      <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
-        <a href="{% if view.object %}{% url 'fleet:car_detail' view.object.pk %}{% else %}{% url 'fleet:car_list' %}{% endif %}" class="rounded-md bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 border border-gray-300 shadow-sm hover:bg-gray-50">Cancel</a>
-        <button class="rounded-md bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" type="submit">
-          {{ view.object|yesno:'Save Changes,Add Vehicle' }}
-        </button>
-      </div>
-    </form>
-  </section>
+      {% else %}
+      <p class="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">{% translate "You can add photos after the vehicle is saved." %}</p>
+      {% endif %}
+    </section>
+
+    <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <a href="{% if view.object %}{% url 'fleet:car_detail' view.object.pk %}{% else %}{% url 'fleet:car_list' %}{% endif %}" class="cf-btn cf-btn-secondary">{% translate "Cancel" %}</a>
+      <button type="submit" class="cf-btn cf-btn-primary">{% if view.object %}{% translate "Save changes" %}{% else %}{% translate "Add vehicle" %}{% endif %}</button>
+    </div>
+  </form>
 </div>
 {% endblock %}

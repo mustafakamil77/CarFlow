@@ -3,7 +3,7 @@
 ## نظرة عامة
 - CarFlow نظام مبني على Django لإدارة الأسطول: المركبات، الوقود، الصيانة، السائقين، والتقارير.
 - يوفر CRUD كامل للمركبات، استيراد سجلات الوقود من Excel، طلبات الصيانة مع تنبيهات بريدية، تقارير ولوحة معلومات بواجهات حديثة.
-- يعتمد على Tailwind عبر CDN، Leaflet للخرائط، Chart.js للرسوم البيانية، وReportLab لتوليد PDF.
+- يعتمد على Tailwind (مبني محلياً)، Leaflet للخرائط، Chart.js للرسوم البيانية، وReportLab لتوليد PDF.
 
 ## المزايا الأساسية
 - إدارة مركبات كاملة (CRUD) مع صلاحيات مبنية على الأدوار.
@@ -15,7 +15,7 @@
 ## التقنيات
 - Django 5، SQLite (افتراضيًا)، Django Q للمهام غير المتزامنة.
 - مكتبات: Pillow (صور)، pandas + openpyxl (Excel)، Chart.js (CDN)، Leaflet (CDN)، ReportLab (PDF).
-- الواجهات: Tailwind عبر CDN وقالب أساسي موحد.
+- الواجهات: Tailwind مبني محلياً وقالب أساسي موحد.
 
 ## المتطلبات
 - Python 3.10+
@@ -136,9 +136,20 @@ plate_number,date,liters,cost,odometer
   - bulk_create مع ignore_conflicts
   - ملخص يوضح عدد السجلات التي تمت إضافتها والأخطاء.
 
-## الصيانة والتنبيهات
-- إنشاء MaintenanceRequest يرسل مهمة بريدية عبر Django Q إلى مجموعة "Maintenance Technician".
+## الصيانة والإشعارات
 - رفع صور لكل طلب صيانة، عرضها داخل التفاصيل.
+- إشعارات داخل التطبيق (الجرس في الشريط العلوي، وصفحة `/notifications/`) وإشعارات الجوال (Web Push):
+  - طلب صيانة جديد لمركبة، أو بلاغ QR لمركبة ← "Central Maintenance Admin" ومجموعتا الصيانة القديمتان.
+  - طلب أو بلاغ لفرع ← "Branch Maintenance Manager" المسؤول عن الفرع (فروع ملفه الوظيفي)، والمجموعتان القديمتان.
+  - اكتمال الصيانة ← مدراء الأسطول (Admin, Manager, Fleet Manager).
+  - لا يُشعَر المستخدم بإجراء قام به بنفسه.
+- إشعارات الجوال تحتاج مفاتيح VAPID في `.env` (`python manage.py generate_vapid_keys --env-file .env`) وتشغيل العامل `qcluster` (الخدمة `worker` في docker-compose).
+
+## اللغة وتطبيق الجوال (PWA)
+- العربية افتراضية مع الإنجليزية؛ زر تبديل اللغة في الشريط العلوي (يُحفظ في كوكي `carflow_language`).
+- الترجمات في `locale/ar/LC_MESSAGES/` (ملفا `.po` و`.mo` في المستودع). بعد إضافة نصوص:
+  `python tools/i18n.py extract` ثم الترجمة في `.po` ثم `python tools/i18n.py compile` (يحتاج `requirements-dev.txt`). يفشل CI إذا بقي نص غير مترجم.
+- قابل للتثبيت كتطبيق (manifest + service worker في `/sw.js`) مع صفحة "لا يوجد اتصال"؛ البيانات لا تُخزن على الجهاز.
 
 ## التقارير
 - لوحة معلومات تجمع إجمالي الوقود والتكلفة لكل مركبة مع Chart.js.
@@ -165,7 +176,10 @@ plate_number,date,liters,cost,odometer
 
 ## الواجهات (Tailwind)
 - قالب أساسي `src/templates/base.html` مع شريط تنقل ورسائل Toast.
-- جميع الصفحات الأساسية تمتد من القالب وتستخدم عناصر Tailwind.
+- Tailwind مبني محلياً (بدون CDN) في `static/css/tailwind.css` والملف موجود في المستودع.
+- بعد إضافة أصناف (classes) جديدة أعد البناء بأداة Tailwind CLI المستقلة v3.4.17 (لا تحتاج Node):
+  `tailwindcss -c tailwind.config.js -i static/src/tailwind.css -o static/css/tailwind.css --minify`
+  يفشل CI إذا كان الملف المبني قديماً.
 
 ## إدارة الوسائط
 - رفع صور المركبات والصيانة يعمل مع Pillow.
@@ -178,6 +192,11 @@ plate_number,date,liters,cost,odometer
 
 ## التطوير
 - تشغيل الخادم والتطوير عبر `runserver`، وتشغيل Q عبر `qcluster` لمعالجة المهام.
+
+## النشر (Docker)
+- قاعدة SQLite في المجلد `./data/db.sqlite3` على الخادم (مجلد مشترك بين `carflow` و`worker`).
+- عند الترقية من الإعداد القديم (`./db.sqlite3`): خذ نسخة احتياطية ثم `mkdir -p data && mv db.sqlite3 data/` قبل `docker compose up -d --build`.
+  يتوقف التطبيق برسالة واضحة إذا لم يجد القاعدة بدلاً من إنشاء قاعدة فارغة (`ALLOW_NEW_DB=1` لتثبيت جديد فقط).
 - إضافة الوظائف أو التعديلات ضمن التطبيقات المعنية مع الالتزام بالأنماط الحالية.
 
 ## استكشاف الأخطاء

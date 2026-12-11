@@ -1,0 +1,4 @@
+# Development / CI tools (not installed in the production image)
+-r requirements.txt
+polib==1.2.0        # translation catalog tooling (tools/i18n.py)
+ruff==0.17.6        # linting

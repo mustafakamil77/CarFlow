@@ -1,4 +1,3 @@
-import json
 import logging
 from datetime import datetime, timedelta
 from django.utils import timezone
@@ -7,7 +6,10 @@ from django.db.models import Count, Sum
 from django.db.models.functions import TruncDate, TruncMonth
 from django.views.generic import TemplateView
 from accounts.models import Region
-from accounts.permissions import FleetManagerRequiredMixin
+from accounts.permissions import FleetManagerRequiredMixin, is_fleet_manager
+from django.urls import reverse
+from django.utils.dateparse import parse_datetime
+from django.utils.translation import gettext_lazy as _
 from fleet.models import Car, CarAssignment
 from fuel.models import FuelLog
 from maintenance.models import MaintenanceRequest
@@ -93,12 +95,150 @@ def _build_monthly_mileage_report_context():
     }
 
 
+STATUS_COLORS = {
+    # car status -> (bar colour, number colour)
+    "available": ("bg-green-600", "text-green-700"),
+    "assigned": ("bg-accent", "text-accent"),
+    "maintenance": ("bg-amber-500", "text-amber-700"),
+    "inactive": ("bg-slate-400", "text-slate-600"),
+}
+
+BADGES = {
+    "pending": "bg-amber-100 text-amber-900",
+    "approved": "bg-green-100 text-green-900",
+    "rejected": "bg-red-100 text-red-900",
+    "completed": "bg-sky-100 text-sky-900",
+}
+
+
+def _activity_rows(activity):
+    type_labels = {
+        "inspection": _("Inspection"),
+        "pending_mileage": _("Odometer reading"),
+        "pending_maintenance": _("Maintenance report"),
+    }
+    status_labels = {
+        **dict(PendingMileageReport.STATUS_CHOICES),
+        "completed": _("Completed"),
+    }
+    rows = []
+    for item in activity:
+        if item["type"].startswith("pending_") and item.get("meta", {}).get("id"):
+            url = reverse(
+                "pending_requests:request_detail",
+                kwargs={"request_type": item["type"].removeprefix("pending_"), "pk": item["meta"]["id"]},
+            )
+        elif item.get("car_id"):
+            url = reverse("fleet:car_detail", args=[item["car_id"]])
+        else:
+            url = ""
+        rows.append(
+            {
+                "type": item["type"],
+                "type_label": type_labels.get(item["type"], item["type"]),
+                "status": item["status"],
+                "status_label": status_labels.get(item["status"], item["status"]),
+                "badge": BADGES.get(item["status"], "bg-slate-100 text-slate-800"),
+                "plate": item.get("plate") or "",
+                "created_at": parse_datetime(item["created_at"]),
+                "url": url,
+            }
+        )
+    return rows
+
+
+def _alerts(alerts):
+    texts = {
+        "old_pending_mileage": (
+            _("Odometer readings waiting over a day"),
+            "pending_requests:request_list",
+        ),
+        "old_pending_maintenance": (
+            _("Maintenance reports waiting over a day"),
+            "pending_requests:request_list",
+        ),
+        "cars_in_maintenance": (_("Vehicles in maintenance"), "maintenance:request_list"),
+        "leave_pending": (_("Leave requests to review"), "staff:leave_admin"),
+    }
+    rows = []
+    for alert in alerts:
+        title, url_name = texts.get(alert["code"], (alert["code"], ""))
+        rows.append(
+            {
+                "level": alert["level"],
+                "title": title,
+                "count": alert["value"],
+                "url": reverse(url_name) if url_name else "",
+            }
+        )
+    return rows
+
+
+def _mileage_this_month():
+    month_start = timezone.localdate().replace(day=1)
+    active = Car.objects.exclude(status="inactive")
+    total = active.count()
+    sent = (
+        PendingMileageReport.objects.filter(submitted_at__date__gte=month_start, car__in=active)
+        .values("car")
+        .distinct()
+        .count()
+    )
+    return {"total": total, "sent": sent, "missing": max(total - sent, 0),
+            "percent": round(sent * 100 / total) if total else 0}
+
+
 class DashboardView(TemplateView):
-    template_name = "reports/dashboard.html"
+    """Home page: fleet analytics for fleet managers, a start page for everyone else."""
+
+    def get_template_names(self):
+        if is_fleet_manager(self.request.user):
+            return ["reports/dashboard.html"]
+        return ["reports/home.html"]
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["analytics_initial"] = json.dumps(_build_dashboard_analytics())
+        if not is_fleet_manager(self.request.user):
+            return context
+
+        data = _build_dashboard_analytics()
+        k = data["kpis"]
+        by_status = k["cars_by_status"]
+        cars_total = k["cars_total"]
+        maintenance = k["maintenance_by_status"]
+
+        context["kpis"] = {
+            "cars_total": cars_total,
+            "regions": Region.objects.count(),
+            "available": by_status.get("available", 0),
+            "available_percent": round(by_status.get("available", 0) * 100 / cars_total) if cars_total else 0,
+            "maintenance_open": sum(maintenance.get(s, 0) for s in ("new", "approved", "in_progress")),
+            "maintenance_new": maintenance.get("new", 0),
+            "maintenance_in_progress": maintenance.get("in_progress", 0),
+            "pending_total": k["pending_total"],
+            "pending_maintenance": k["pending_maintenance"],
+            "pending_mileage": k["pending_mileage"],
+        }
+        context["fleet_status"] = [
+            {
+                "key": key,
+                "label": label,
+                "count": by_status.get(key, 0),
+                "bar": STATUS_COLORS[key][0],
+            }
+            for key, label in Car.STATUS_CHOICES
+        ]
+        context["mileage"] = _mileage_this_month()
+        context["alerts"] = _alerts(data["alerts"])
+        context["activity"] = _activity_rows(data["activity"])
+        context["generated_at"] = parse_datetime(data["meta"]["generated_at"])
+        context["charts"] = data["charts"]
+        context["chart_labels"] = {
+            "inspections": str(_("Inspections")),
+            "cost": str(_("Cost")),
+            "liters": str(_("Litres")),
+            "empty": str(_("No data yet.")),
+        }
         context["regions"] = Region.objects.all()
         return context
 
@@ -261,6 +401,6 @@ def _build_dashboard_analytics():
     return payload
 
 
-class DashboardAnalyticsApiView(View):
+class DashboardAnalyticsApiView(FleetManagerRequiredMixin, View):
     def get(self, request):
         return JsonResponse(_build_dashboard_analytics())

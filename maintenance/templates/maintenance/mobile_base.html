@@ -3,28 +3,10 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
-    <meta name="theme-color" content="#ffffff" />
     <title>{% block page_title %}الصيانة{% endblock %}</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    {% include "partials/pwa_head.html" %}
+    <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        brand: { DEFAULT: '#2563eb', 600: '#1d4ed8', 700: '#1e40af' },
-                        success: '#16a34a',
-                        warning: '#d97706',
-                        danger:  '#dc2626',
-                        muted:   '#6b7280',
-                    },
-                    fontFamily: {
-                        sans: ['"Segoe UI"', 'Tahoma', 'Arial', 'sans-serif'],
-                    },
-                }
-            }
-        }
-    </script>
     <style>
         html, body { -webkit-tap-highlight-color: transparent; }
         .safe-top { padding-top: env(safe-area-inset-top, 0); }

@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils.translation import get_language
 
 
 class Region(models.Model):
@@ -21,5 +22,12 @@ class Department(models.Model):
     class Meta:
         ordering = ["name_ar"]
 
+    @property
+    def display_name(self):
+        """The name in the active language, falling back to Arabic, then the code."""
+        if get_language() == "en" and self.name_en:
+            return self.name_en
+        return self.name_ar or self.name_en or self.code
+
     def __str__(self):
-        return self.name_ar or self.code
+        return self.display_name

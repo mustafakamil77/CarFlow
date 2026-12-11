@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+{% load i18n static %}{% get_current_language as LANGUAGE_CODE %}{% get_current_language_bidi as LANGUAGE_BIDI %}
+<html lang="{{ LANGUAGE_CODE }}" dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F1B2D">
+<title>{% translate "No connection" %} · CarFlow</title>
+{# Self-contained: this page is served from the service worker cache while offline. #}
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:#0F172A;background:#F3F5F8;display:flex;flex-direction:column}
+header{height:56px;flex-shrink:0;background:#0F1B2D;color:#fff;display:flex;align-items:center;gap:10px;padding:0 16px;padding-top:env(safe-area-inset-top,0)}
+.logo{width:32px;height:32px;border-radius:8px;background:#1F4FD1;display:flex;align-items:center;justify-content:center}
+.brand{font-weight:700;font-size:17px}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;gap:16px}
+.icon{width:96px;height:96px;border-radius:999px;background:#E7EBF0;display:flex;align-items:center;justify-content:center}
+h1{margin:0;font-size:22px;font-weight:700}
+p{margin:0;font-size:15px;line-height:1.7;color:#475569;max-width:300px}
+.actions{display:flex;flex-direction:column;gap:10px;width:100%;max-width:280px;margin-top:8px}
+.btn{height:48px;border-radius:12px;font:inherit;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}
+.btn-primary{border:0;background:#1F4FD1;color:#fff}
+.btn-primary:hover{background:#173DA6}
+.btn-secondary{border:1px solid #C9D2DD;background:#fff;color:#0F172A}
+.btn:focus-visible{outline:3px solid #93B4FF;outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M6 17l1.5-6h9L18 17"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/></svg></div>
+  <span class="brand">CarFlow</span>
+</header>
+<main>
+  <div class="icon"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l20 20M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 4.2-2.5M19 12.9a10 10 0 0 0-2-1.5M1.5 9a15 15 0 0 1 4.4-2.8M22.5 9A15 15 0 0 0 11 5.1M12 20h.01"/></svg></div>
+  <h1>{% translate "No internet connection" %}</h1>
+  <p>{% translate "Check your network connection and try again. Data is shown live from the system, so pages need a connection." %}</p>
+  <div class="actions">
+    <button type="button" class="btn btn-primary" onclick="location.reload()">{% translate "Try again" %}</button>
+    <a class="btn btn-secondary" href="/">{% translate "Back to home" %}</a>
+  </div>
+</main>
+<script>
+// Reload automatically as soon as the connection comes back.
+window.addEventListener("online", function () { location.reload(); });
+</script>
+</body>
+</html>

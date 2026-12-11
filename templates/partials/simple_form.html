@@ -1,0 +1,22 @@
+{% load i18n %}{# A one-card form page body.
+   Expects: form, title, cancel_url. Optional: subtitle, submit_label, multipart, danger,
+   car (shows the vehicle above the form), current_file_url (link to the file already stored). #}
+<div class="mx-auto flex max-w-3xl flex-col gap-5">
+  <header class="flex flex-col gap-1">
+    {% if car %}<nav aria-label="{% translate 'Breadcrumb' %}" class="text-sm text-slate-600"><a href="{% url 'fleet:car_list' %}" class="cf-link">{% translate "Vehicles" %}</a> <span aria-hidden="true">/</span> <a href="{% url 'fleet:car_detail' car.pk %}" class="cf-link">{{ car.plate_number }}</a></nav>{% endif %}
+    <h1 class="text-2xl font-bold">{{ title }}</h1>
+    {% if subtitle %}<p class="text-[15px] text-slate-600">{{ subtitle }}</p>{% elif car %}<p class="text-[15px] text-slate-600">{{ car.plate_number }} · {{ car.brand }} · {{ car.get_vehicle_type_display }} · {{ car.year }}</p>{% endif %}
+  </header>
+  <form method="post"{% if multipart %} enctype="multipart/form-data"{% endif %} class="cf-card flex flex-col gap-4 p-5" novalidate>
+    {% csrf_token %}
+    {% include "partials/form_errors.html" %}
+    <div class="grid gap-4 sm:grid-cols-2 sm:[&>div:has(textarea)]:col-span-2 sm:[&>div:has(input[type=file])]:col-span-2 sm:[&>div:has(input[type=checkbox])]:col-span-2">
+      {% for field in form %}{% include "partials/form_field.html" %}{% endfor %}
+    </div>
+    {% if current_file_url %}<a href="{{ current_file_url }}" target="_blank" rel="noopener" class="cf-link w-fit text-sm">{% translate "Open the current file" %}</a>{% endif %}
+    <div class="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+      {% if cancel_url %}<a href="{{ cancel_url }}" class="cf-btn cf-btn-secondary">{% translate "Cancel" %}</a>{% endif %}
+      <button type="submit" class="cf-btn {% if danger %}cf-btn-danger{% else %}cf-btn-primary{% endif %}">{{ submit_label|default:_("Save") }}</button>
+    </div>
+  </form>
+</div>

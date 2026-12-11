@@ -1,107 +1,67 @@
-<aside id="sidebar" class="w-64 flex-shrink-0 bg-sidebar text-white flex flex-col transition-all duration-300 border-r border-slate-700 md:relative fixed inset-y-0 left-0 z-40 transform -translate-x-full md:translate-x-0">
-<div class="h-16 flex items-center justify-between px-4 md:px-6 border-b border-slate-700">
-<div class="flex items-center text-white">
-<i class="fas fa-car-side text-xl md:text-2xl mr-3"></i>
-<span class="text-lg md:text-[20px] font-bold tracking-wide text-white">CarFlow</span>
-</div>
-<button id="sidebarClose" type="button" class="md:hidden tap-target inline-flex items-center justify-center h-10 w-10 rounded-md border border-slate-700 text-slate-200 hover:bg-slate-800" aria-label="Close menu">
-<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-</button>
-</div>
-<nav class="flex-1 overflow-y-auto py-3 md:py-4">
-<ul class="space-y-1">
-<li>
-<a class="tap-target flex items-center gap-3 px-4 md:px-6 py-3 bg-white/10 rounded-lg mx-2 text-white transition-colors text-sm md:text-base" href="{% url 'home' %}">
-<i class="fas fa-th-large w-5 text-center text-base"></i>
-<span class="font-medium truncate">Dashboard</span>
-</a>
-</li>
-<li>
-<a class="tap-target flex items-center gap-3 px-4 md:px-6 py-3 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors rounded-lg mx-2 text-sm md:text-base" href="{% url 'fleet:car_list' %}">
-<i class="fas fa-truck w-5 text-center text-base"></i>
-<span class="font-medium truncate">Fleet</span>
-</a>
-</li>
-<li>
-<a class="tap-target flex items-center gap-3 px-4 md:px-6 py-3 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors rounded-lg mx-2 text-sm md:text-base" href="{% url 'fleet:branch_list' %}">
-<i class="fas fa-building w-5 text-center text-base"></i>
-<span class="font-medium truncate">Branches</span>
-</a>
-</li>
-<li>
-<a class="tap-target flex items-center gap-3 px-4 md:px-6 py-3 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors rounded-lg mx-2 text-sm md:text-base" href="{% url 'fuel:dashboard' %}">
-<i class="fas fa-gas-pump w-5 text-center text-base"></i>
-<span class="font-medium truncate">Fuel</span>
-</a>
-</li>
-<li>
-<a class="tap-target flex items-center gap-3 px-4 md:px-6 py-3 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors rounded-lg mx-2 text-sm md:text-base" href="{% url 'maintenance:request_list' %}">
-<i class="fas fa-tools w-5 text-center text-base"></i>
-<span class="font-medium truncate">Maintenance</span>
-</a>
-</li>
-<li>
-<a class="tap-target flex items-center gap-3 px-4 md:px-6 py-3 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors rounded-lg mx-2 text-sm md:text-base" href="{% url 'maintenance:branch_request_list' %}">
-<i class="fas fa-sitemap w-5 text-center text-base"></i>
-<span class="font-medium truncate">Branch Maintenance</span>
-</a>
-</li>
-<li>
-<a class="tap-target flex items-center gap-3 px-4 md:px-6 py-3 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors rounded-lg mx-2 text-sm md:text-base" href="{% url 'maintenance:mobile_central' %}" target="_blank" rel="noopener">
-<i class="fas fa-mobile-alt w-5 text-center text-base"></i>
-<span class="font-medium truncate">Mobile Central Maintenance</span>
-<i class="fas fa-external-link-alt ml-auto text-xs text-slate-400"></i>
-</a>
-</li>
-<li>
-<a class="tap-target flex items-center gap-3 px-4 md:px-6 py-3 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors rounded-lg mx-2 text-sm md:text-base" href="{% url 'maintenance:mobile_branch' %}" target="_blank" rel="noopener">
-<i class="fas fa-mobile-alt w-5 text-center text-base"></i>
-<span class="font-medium truncate">Mobile Branch Maintenance</span>
-<i class="fas fa-external-link-alt ml-auto text-xs text-slate-400"></i>
-</a>
-</li>
-<li>
-<a class="tap-target flex items-center gap-3 px-4 md:px-6 py-3 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors rounded-lg mx-2 text-sm md:text-base" href="{% url 'reports:dashboard' %}">
-<i class="fas fa-chart-bar w-5 text-center text-base"></i>
-<span class="font-medium truncate">Reports</span>
-</a>
-</li>
-{% if carflow_perms.can_view_car_maintenance_reports %}
-<li>
-<a class="tap-target flex items-center gap-3 px-4 md:px-6 py-3 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors rounded-lg mx-2 text-sm md:text-base" href="{% url 'reports:car_maintenance_report' %}">
-<i class="fas fa-file-lines w-5 text-center text-base"></i>
-<span class="font-medium truncate">Car Maintenance Report</span>
-</a>
-</li>
-{% endif %}
-{% if carflow_perms.is_hr_admin %}
-<li>
-<a class="tap-target flex items-center gap-3 px-4 md:px-6 py-3 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors rounded-lg mx-2 text-sm md:text-base" href="{% url 'staff:list' %}">
-<i class="fas fa-user-friends w-5 text-center text-base"></i>
-<span class="font-medium truncate">Staff</span>
-</a>
-</li>
-{% endif %}
-{% if carflow_perms.can_access_pending_requests %}
-<li>
-<a class="tap-target flex items-center gap-3 px-4 md:px-6 py-3 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors rounded-lg mx-2 text-sm md:text-base" href="{% url 'pending_requests:request_list' %}">
-<i class="fas fa-hourglass-half w-5 text-center text-base"></i>
-<span class="font-medium truncate">Pending Requests</span>
-</a>
-</li>
-{% endif %}
-<li>
-<a class="tap-target flex items-center gap-3 px-4 md:px-6 py-3 text-slate-300 hover:bg-slate-800 hover:text-white transition-colors rounded-lg mx-2 text-sm md:text-base" href="{% url 'accounts:settings' %}">
-<i class="fas fa-cog w-5 text-center text-base"></i>
-<span class="font-medium truncate">Settings</span>
-</a>
-</li>
-</ul>
-</nav>
-<div class="p-4 md:p-6 border-t border-slate-700">
-<p class="text-xs text-slate-400">© <span id="currentYear"></span> SAJ Inc.</p>
-<script>
-document.getElementById('currentYear').textContent = new Date().getFullYear();
-</script>
-</div>
+{% load i18n %}
+<aside id="sidebar" class="cf-drawer flex w-64 shrink-0 flex-col gap-6 overflow-y-auto bg-ink px-4 py-5 text-slate-300 md:static md:z-auto md:w-[260px]"
+       aria-label="{% translate 'Main menu' %}">
+  <div class="flex items-center justify-between gap-2 px-2">
+    <a href="{% url 'home' %}" class="flex items-center gap-3 text-white">
+      <span class="flex h-10 w-10 items-center justify-center rounded-[10px] bg-accent">{% include "partials/nav_icon.html" with icon="car" cls="h-[22px] w-[22px] text-white" %}</span>
+      <span class="flex flex-col leading-tight">
+        <span class="text-lg font-bold">CarFlow</span>
+        <span class="text-xs text-ink-400">{% translate "Fleet management" %}</span>
+      </span>
+    </a>
+    <button type="button" data-drawer-close class="tap-target inline-flex items-center justify-center rounded-[10px] text-slate-300 hover:bg-white/10 md:hidden"
+            aria-label="{% translate 'Close menu' %}">{% include "partials/nav_icon.html" with icon="close" %}</button>
+  </div>
+
+  <nav aria-label="{% translate 'Main menu' %}">
+    <ul class="flex flex-col gap-1">
+      {% for item in nav_sidebar %}
+      <li>
+        <a href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}
+           class="flex min-h-[44px] items-center gap-3 rounded-[10px] px-3 text-[15px] transition-colors {% if item.active %}bg-accent font-semibold text-white{% else %}hover:bg-white/5 hover:text-white{% endif %}">
+          {% include "partials/nav_icon.html" with icon=item.icon %}
+          <span class="truncate">{{ item.label }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </nav>
+
+  {% if nav_field_apps %}
+  <div class="flex flex-col gap-1">
+    <p class="px-3 text-xs font-medium text-ink-400">{% translate "Field apps" %}</p>
+    <ul class="flex flex-col gap-1">
+      {% for item in nav_field_apps %}
+      <li>
+        <a href="{{ item.url }}"{% if item.new_tab %} target="_blank" rel="noopener"{% endif %}
+           class="flex min-h-[44px] items-center gap-3 rounded-[10px] px-3 py-2 text-sm hover:bg-white/5 hover:text-white">
+          {% include "partials/nav_icon.html" with icon=item.icon %}
+          <span class="flex-1 leading-snug">{{ item.label }}</span>
+          {% if item.new_tab %}{% include "partials/nav_icon.html" with icon="external" cls="h-3.5 w-3.5 text-ink-400" %}<span class="sr-only">{% translate "(opens in a new tab)" %}</span>{% endif %}
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <div class="mt-auto flex flex-col gap-3 border-t border-ink-600 pt-4">
+    {% include "partials/language_switch.html" with variant="sidebar" %}
+    <div class="flex items-center gap-3 px-1">
+      <a href="{% url 'accounts:profile' %}" class="flex min-w-0 flex-1 items-center gap-3 rounded-[10px] p-1 hover:bg-white/5">
+        <span class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-700 text-sm font-semibold text-white">
+          {% if employee_profile and employee_profile.photo %}<img src="{{ employee_profile.photo.url }}" alt="" class="h-full w-full object-cover">{% else %}{{ request.user.get_full_name|default:request.user.username|slice:":1"|upper }}{% endif %}
+        </span>
+        <span class="flex min-w-0 flex-col leading-tight">
+          <span class="truncate text-sm font-semibold text-white">{{ request.user.get_full_name|default:request.user.username }}</span>
+          <span class="truncate text-xs text-ink-400">{% with group=request.user.groups.first %}{% if group %}{{ group.name }}{% else %}{% translate "My profile" %}{% endif %}{% endwith %}</span>
+        </span>
+      </a>
+      <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="tap-target inline-flex items-center justify-center rounded-[10px] text-slate-300 hover:bg-white/10 hover:text-white"
+                title="{% translate 'Log out' %}" aria-label="{% translate 'Log out' %}">{% include "partials/nav_icon.html" with icon="logout" cls="h-5 w-5 rtl:-scale-x-100" %}</button>
+      </form>
+    </div>
+  </div>
 </aside>

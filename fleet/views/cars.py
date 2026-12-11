@@ -19,6 +19,7 @@ from django import forms as dj_forms
 from django.urls import reverse_lazy
 from django.utils import timezone
 from datetime import date
+from django.utils.translation import gettext_lazy as _
 
 
 class CarListView(LoginRequiredMixin, ListView):
@@ -30,7 +31,7 @@ class CarListView(LoginRequiredMixin, ListView):
     def get_queryset(self):
         qs = Car.objects.exclude(status="inactive").annotate(
             maintenance_count=Count("maintenance_requests")
-        ).prefetch_related("images")
+        ).select_related("region", "department").prefetch_related("images")
         q = (self.request.GET.get("q") or "").strip()
         sort = (self.request.GET.get("sort") or "").strip()
 
@@ -142,8 +143,18 @@ class CarListView(LoginRequiredMixin, ListView):
         context["qs_without_page"] = params.urlencode()
 
         context["filtered_count"] = getattr(context.get("paginator"), "count", None)
-        for car in context["cars"]:
+        cars = list(context["cars"])
+        drivers = {}
+        open_assignments = (
+            CarAssignment.objects.filter(car_id__in=[car.pk for car in cars], end_date__isnull=True)
+            .select_related("driver__user")
+            .order_by("-start_date")
+        )
+        for assignment in open_assignments:
+            drivers.setdefault(assignment.car_id, assignment.driver)
+        for car in cars:
             car.front_image = next((img for img in car.images.all() if img.position == "front"), None)
+            car.current_driver = drivers.get(car.pk)
         return context
 
     def render_to_response(self, context, **response_kwargs):
@@ -186,6 +197,18 @@ class CarDetailView(LoginRequiredMixin, DetailView):
                 }
             )
         context["maintenance_items"] = maintenance_items
+        documents = list(car.documents.order_by("expiry_date", "pk"))
+        for doc in documents:
+            doc.days_left = (doc.expiry_date - today).days if doc.expiry_date else None
+            if doc.days_left is None:
+                doc.state = "unknown"
+            elif doc.days_left < 0:
+                doc.state = "expired"
+            elif doc.days_left <= 30:
+                doc.state = "expiring"
+            else:
+                doc.state = "valid"
+        context["documents"] = documents
         context["current_assignment"] = (
             car.assignments.select_related("driver__user").filter(end_date__isnull=True).order_by("-start_date").first()
         )
@@ -277,23 +300,9 @@ class CarDetailView(LoginRequiredMixin, DetailView):
 
 
 class CarMapView(LoginRequiredMixin, TemplateView):
-    template_name = "fleet/car_map.html"
+    """Placeholder: vehicles do not report their location yet, so there is nothing to map."""
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        cars = Car.objects.all()
-        context["cars"] = [
-            {
-                "id": c.id,
-                "plate_number": c.plate_number,
-                "brand": c.brand,
-                "vehicle_type": c.vehicle_type,
-                "current_latitude": 0,
-                "current_longitude": 0,
-            }
-            for c in cars
-        ]
-        return context
+    template_name = "fleet/car_map.html"
 
 
 class CarImageUploadView(ManagerRequiredMixin, FormView):
@@ -333,7 +342,7 @@ class CarCreateView(ManagerRequiredMixin, CreateView):
     template_name = "fleet/car_form.html"
 
     image_positions = ["front", "left", "right", "rear", "interior"]
-    image_labels = ["Front", "Left", "Right", "Rear", "Interior"]
+    image_labels = [_("Front"), _("Left"), _("Right"), _("Rear"), _("Interior")]
 
     def _prepare_image_formset(self, formset):
         for i, f in enumerate(formset.forms):
@@ -366,7 +375,7 @@ class CarCreateView(ManagerRequiredMixin, CreateView):
                 if img.image:
                     img.car = self.object
                     img.save()
-        messages.success(self.request, "Car created successfully.")
+        messages.success(self.request, _("Car created successfully."))
         return response
 
     def get_success_url(self):
@@ -379,7 +388,7 @@ class CarUpdateView(ManagerRequiredMixin, UpdateView):
     template_name = "fleet/car_form.html"
 
     image_positions = ["front", "left", "right", "rear", "interior"]
-    image_labels = ["Front", "Left", "Right", "Rear", "Interior"]
+    image_labels = [_("Front"), _("Left"), _("Right"), _("Rear"), _("Interior")]
 
     def _prepare_image_formset(self, formset):
         for i, f in enumerate(formset.forms):
@@ -412,7 +421,7 @@ class CarUpdateView(ManagerRequiredMixin, UpdateView):
                 if img.image:
                     img.car = self.object
                     img.save()
-        messages.success(self.request, "Car updated successfully.")
+        messages.success(self.request, _("Car updated successfully."))
         return response
 
     def get_success_url(self):
@@ -429,7 +438,7 @@ class CarDeleteView(ManagerRequiredMixin, TemplateView):
     def post(self, request, *args, **kwargs):
         self.car.status = "inactive"
         self.car.save(update_fields=["status"])
-        messages.success(request, "Car deleted (soft) successfully.")
+        messages.success(request, _("Car deleted (soft) successfully."))
         return redirect("fleet:car_list")
 
 
@@ -450,7 +459,7 @@ class CarEventCreateView(ManagerRequiredMixin, FormView):
         instance.car = self.car
         instance.created_by = self.request.user if self.request.user.is_authenticated else None
         instance.save()
-        messages.success(self.request, "Car event added successfully.")
+        messages.success(self.request, _("Car event added successfully."))
         return redirect("fleet:car_detail", pk=self.car.pk)
 
 
@@ -477,5 +486,5 @@ class CarCostCreateView(ManagerRequiredMixin, FormView):
         instance.car = self.car
         instance.created_by = self.request.user if self.request.user.is_authenticated else None
         instance.save()
-        messages.success(self.request, "Car cost added successfully.")
+        messages.success(self.request, _("Car cost added successfully."))
         return redirect("fleet:car_detail", pk=self.car.pk)

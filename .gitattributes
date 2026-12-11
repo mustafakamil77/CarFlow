@@ -1,0 +1,4 @@
+*.po text eol=lf
+*.mo binary
+*.sh text eol=lf
+static/css/tailwind.css -diff linguist-generated eol=lf

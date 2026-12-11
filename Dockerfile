@@ -16,4 +16,4 @@ COPY . /app
 
 EXPOSE 8002
 
-CMD ["sh", "-c", "python manage.py migrate && python manage.py collectstatic --noinput && gunicorn project.wsgi:application --bind 0.0.0.0:8002 --workers 3 --timeout 120"]
+CMD ["sh", "scripts/start-web.sh"]

@@ -1,0 +1,9 @@
+{% load i18n %}
+<div data-image-field class="flex flex-col gap-2 rounded-xl border border-slate-200 p-3">
+  <label for="{{ field.id_for_label }}" class="cf-label">{{ field.label }}</label>
+  {{ field }}
+  {% for error in field.errors %}<p class="text-sm text-red-700">{{ error }}</p>{% endfor %}
+  <p data-error hidden class="text-sm text-red-700" role="alert"></p>
+  <img data-preview hidden alt="" class="h-32 w-full rounded-lg bg-slate-50 object-contain">
+  <p data-meta hidden class="text-xs text-slate-500"></p>
+</div>

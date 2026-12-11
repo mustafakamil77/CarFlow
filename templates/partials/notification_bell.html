@@ -1,0 +1,47 @@
+{% load i18n %}{% with unread=notifications_unread %}
+<div class="relative" data-notifications data-unread-url="{% url 'notifications:unread_count' %}">
+  <button type="button" data-notifications-toggle aria-expanded="false" aria-controls="notifications-panel"
+          class="tap-target relative inline-flex items-center justify-center h-11 w-11 rounded-[10px] text-current hover:bg-white/10 md:text-slate-600 md:hover:bg-slate-100 md:hover:text-slate-900"
+          aria-label="{% translate 'Notifications' %}">
+    {% include "partials/nav_icon.html" with icon="bell" cls="h-[22px] w-[22px]" %}
+    <span data-notifications-badge class="absolute top-1.5 end-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-amber-950 text-[11px] font-bold leading-[18px] text-center"{% if not unread %} hidden{% endif %}>{% if unread > 99 %}99+{% else %}{{ unread }}{% endif %}</span>
+  </button>
+
+  <div id="notifications-panel" data-notifications-panel hidden
+       class="absolute end-0 top-12 z-40 text-slate-900 w-[min(22rem,calc(100vw-1.5rem))] rounded-xl border border-slate-200 bg-white shadow-lg">
+    <div class="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
+      <p class="text-sm font-semibold text-slate-800">{% translate "Notifications" %}</p>
+      {% if unread %}
+      <form method="post" action="{% url 'notifications:mark_all_read' %}">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="text-xs font-medium text-accent hover:underline">{% translate "Mark all as read" %}</button>
+      </form>
+      {% endif %}
+    </div>
+    <ul class="max-h-96 overflow-y-auto divide-y divide-slate-100">
+      {% for n in notifications_recent %}
+      <li>
+        <a href="{% url 'notifications:open' n.pk %}" class="flex gap-3 px-4 py-3 hover:bg-slate-50{% if not n.is_read %} bg-accent-50{% endif %}">
+          <span aria-hidden="true" class="mt-1.5 h-2 w-2 shrink-0 rounded-full {% if n.is_read %}bg-transparent{% else %}bg-accent{% endif %}"></span>
+          <span class="min-w-0">
+            <span class="block text-sm font-medium text-slate-800">{{ n.title }}</span>
+            <span class="block truncate text-sm text-slate-600">{{ n.body }}</span>
+            <span class="block text-xs text-slate-400">{{ n.created_at|timesince }}</span>
+          </span>
+        </a>
+      </li>
+      {% empty %}
+      <li class="px-4 py-8 text-center text-sm text-slate-500">{% translate "No notifications yet." %}</li>
+      {% endfor %}
+    </ul>
+    <div class="flex items-center justify-between gap-2 border-t border-slate-100 px-4 py-3">
+      <a href="{% url 'notifications:list' %}" class="text-sm font-medium text-accent hover:underline">{% translate "View all" %}</a>
+      {% if webpush_public_key %}
+      <button type="button" hidden data-push-enable data-public-key="{{ webpush_public_key }}"
+              data-subscribe-url="{% url 'notifications:push_subscribe' %}"
+              class="text-xs font-medium text-slate-600 hover:text-slate-900">{% translate "Enable phone notifications" %}</button>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endwith %}

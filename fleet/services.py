@@ -2,6 +2,7 @@ from django.contrib.auth.models import Group
 from django.db import transaction
 from django.utils import timezone
 from django.core.exceptions import ValidationError
+from django.utils.translation import gettext
 
 from .models import CarAssignment, CarEvent, CarEventImage, CarEventCondition, CarEventAttachment
 
@@ -20,12 +21,12 @@ def assign_driver_to_car(
     created_by=None,
 ):
     if car.status in {"inactive"}:
-        raise ValidationError("Car is inactive.")
+        raise ValidationError(gettext("Car is inactive."))
     if car.status in {"maintenance"}:
-        raise ValidationError("Car is under maintenance.")
+        raise ValidationError(gettext("Car is under maintenance."))
     open_assignment = car.assignments.filter(end_date__isnull=True).order_by("-start_date").first()
     if open_assignment:
-        raise ValidationError("Car already has an open assignment.")
+        raise ValidationError(gettext("Car already has an open assignment."))
 
     now = timezone.now()
     assignment = CarAssignment.objects.create(
@@ -85,7 +86,7 @@ def return_car(
 ):
     assignment = car.assignments.filter(end_date__isnull=True).order_by("-start_date").first()
     if not assignment:
-        raise ValidationError("No open assignment for this car.")
+        raise ValidationError(gettext("No open assignment for this car."))
 
     now = timezone.now()
     assignment.end_date = now

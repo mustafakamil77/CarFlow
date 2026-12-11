@@ -1,0 +1,10 @@
+{% load i18n %}
+<div data-pwa-install hidden class="mb-4 flex items-center gap-3 rounded-xl border border-accent-100 bg-accent-50 px-3.5 py-3">
+  {% include "partials/nav_icon.html" with icon="install" cls="h-6 w-6 text-accent" %}
+  <div class="flex min-w-0 flex-1 flex-col">
+    <span class="text-sm font-semibold">{% translate "Install CarFlow on your device" %}</span>
+    <span class="text-xs text-slate-600">{% translate "It opens full screen like an app, and faster." %}</span>
+  </div>
+  <button type="button" data-pwa-install-button class="h-11 rounded-[10px] bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-700">{% translate "Install" %}</button>
+  <button type="button" data-pwa-install-dismiss class="tap-target inline-flex items-center justify-center rounded-[10px] text-slate-500 hover:bg-white" aria-label="{% translate 'Not now' %}">{% include "partials/nav_icon.html" with icon="close" cls="h-4 w-4" %}</button>
+</div>

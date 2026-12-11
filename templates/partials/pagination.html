@@ -1,0 +1,14 @@
+{% load i18n %}{# Needs page_obj; keeps other query parameters from qs_without_page. #}
+{% if page_obj.has_other_pages %}
+<nav class="flex flex-wrap items-center justify-between gap-3" aria-label="{% translate 'Pages' %}">
+  <p class="text-sm text-slate-600">{% blocktranslate with number=page_obj.number total=page_obj.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktranslate %}</p>
+  <div class="flex items-center gap-2">
+    {% if page_obj.has_previous %}
+    <a class="cf-btn cf-btn-secondary" rel="prev" href="?{% if qs_without_page %}{{ qs_without_page }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">{% translate "Previous" %}</a>
+    {% endif %}
+    {% if page_obj.has_next %}
+    <a class="cf-btn cf-btn-secondary" rel="next" href="?{% if qs_without_page %}{{ qs_without_page }}&amp;{% endif %}page={{ page_obj.next_page_number }}">{% translate "Next" %}</a>
+    {% endif %}
+  </div>
+</nav>
+{% endif %}

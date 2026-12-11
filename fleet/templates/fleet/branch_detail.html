@@ -1,162 +1,106 @@
 {% extends "base.html" %}
-{% load humanize %}
+{% load i18n %}
+{% block title %}{{ object.name }} · CarFlow{% endblock %}
 {% block content %}
-<div class="flex-1 overflow-y-auto p-8">
-  <section class="max-w-6xl mx-auto">
-    <div class="flex items-start justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-bold text-gray-900">{{ object.name }}</h1>
-        <div class="mt-1 text-sm text-gray-600">
-          {% if object.legal_name %}
-            <div><span class="font-medium">Legal:</span> {{ object.legal_name }}</div>
-          {% endif %}
-          <div class="mt-1"><span class="font-medium">Branch ID:</span> B-{{ object.pk }}</div>
-        </div>
+<div class="mx-auto flex max-w-6xl flex-col gap-5">
+  <header class="flex flex-wrap items-end justify-between gap-3">
+    <div class="flex flex-col gap-1">
+      <nav aria-label="{% translate 'Breadcrumb' %}" class="text-sm text-slate-600"><a href="{% url 'fleet:branch_list' %}" class="cf-link">{% translate "Branches" %}</a> <span aria-hidden="true">/</span> <span>{{ object.name }}</span></nav>
+      <div class="flex flex-wrap items-center gap-3">
+        <h1 class="text-2xl font-bold">{{ object.name }}</h1>
+        {% if object.is_active %}<span class="cf-badge bg-green-100 text-green-900">{% translate "Active" %}</span>{% else %}<span class="cf-badge bg-slate-100 text-slate-700">{% translate "Inactive" %}</span>{% endif %}
       </div>
-      <div class="flex flex-wrap items-center gap-2 mt-4 sm:mt-0">
-        <a href="{% url 'fleet:branch_edit' object.pk %}" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-sm transition-colors shadow-sm">Edit</a>
-        <a href="{% url 'fleet:branch_delete' object.pk %}" class="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded text-sm transition-colors shadow-sm">Delete</a>
-      </div>
+      {% if object.legal_name %}<p class="text-[15px] text-slate-600">{{ object.legal_name }}</p>{% endif %}
     </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
-      <section class="p-4 bg-white rounded shadow border border-gray-100 md:col-span-2">
-        <h2 class="text-lg font-semibold mb-3">Profile</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-gray-700">
-          <div><span class="font-medium">Region:</span> {{ object.region|default:"-" }}</div>
-          <div><span class="font-medium">Department:</span> {{ object.department|default:"-" }}</div>
-          <div><span class="font-medium">Start Date:</span> {{ object.start_date|default:"-" }}</div>
-          <div><span class="font-medium">Active:</span> {{ object.is_active|yesno:"Yes,No" }}</div>
-          <div><span class="font-medium">Phone:</span> {{ object.contact_phone|default:"-" }}</div>
-          <div><span class="font-medium">Email:</span> {{ object.contact_email|default:"-" }}</div>
-          <div class="sm:col-span-2">
-            <span class="font-medium">Manager:</span>
-            {% if object.manager %}
-              {% if object.manager.user %}
-                {{ object.manager.user.get_full_name|default:object.manager.user.username }}
-              {% else %}
-                {{ object.manager.first_name }} {{ object.manager.last_name }}
-              {% endif %}
-            {% else %}
-              -
-            {% endif %}
-          </div>
-        </div>
-        {% if object.address %}
-        <div class="mt-4">
-          <div class="text-sm font-medium text-gray-700 mb-1">Address</div>
-          <div class="text-sm text-gray-700 whitespace-pre-line">{{ object.address }}</div>
-        </div>
-        {% endif %}
-        {% if object.notes %}
-        <div class="mt-4">
-          <div class="text-sm font-medium text-gray-700 mb-1">Notes</div>
-          <div class="text-sm text-gray-700 whitespace-pre-line">{{ object.notes }}</div>
-        </div>
-        {% endif %}
-      </section>
-
-      <section class="p-4 bg-white rounded shadow border border-gray-100">
-        <h2 class="text-lg font-semibold mb-3">QR</h2>
-        <div class="text-sm text-gray-700 space-y-2">
-          <div><span class="font-medium">Enabled:</span> {{ object.qr_enabled|yesno:"Yes,No" }}</div>
-          <div><span class="font-medium">Token:</span> {{ object.qr_token|default:"-" }}</div>
-          {% if object.get_qr_url %}
-          <div>
-            <span class="font-medium">URL:</span>
-            <a href="{{ object.get_qr_url }}" target="_blank" rel="noopener" class="text-blue-600 hover:underline break-all">{{ object.get_qr_url }}</a>
-          </div>
-          {% endif %}
-        </div>
-        {% if object.qr_code_image %}
-        <div class="mt-4">
-          <img src="{{ object.qr_code_image.url }}" alt="" class="w-full h-auto rounded border border-gray-200 bg-white">
-        </div>
-        {% endif %}
-      </section>
+    <div class="flex flex-wrap gap-2">
+      <a href="{% url 'fleet:branch_edit' object.pk %}" class="cf-btn cf-btn-secondary">{% translate "Edit" %}</a>
+      <a href="{% url 'fleet:branch_delete' object.pk %}" class="cf-btn cf-btn-danger-outline">{% translate "Delete" %}</a>
     </div>
+  </header>
 
-    <hr class="my-6">
-    <section class="p-4 bg-white rounded shadow">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-lg font-semibold">Documents</h2>
-        <a href="{% url 'fleet:branch_document_create' object.pk %}" class="px-3 py-2 bg-blue-600 text-white rounded text-sm">Add Branch Document</a>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm text-left text-gray-600">
-          <thead class="bg-gray-50">
-            <tr>
-              <th class="px-4 py-2">Type</th>
-              <th class="px-4 py-2">Number</th>
-              <th class="px-4 py-2">Issue</th>
-              <th class="px-4 py-2">Expiry</th>
-              <th class="px-4 py-2">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for doc in documents %}
-            <tr class="border-t">
-              <td class="px-4 py-2">{{ doc.get_document_type_display }}</td>
-              <td class="px-4 py-2">{{ doc.number|default:"-" }}</td>
-              <td class="px-4 py-2">{{ doc.issue_date|default:'-' }}</td>
-              <td class="px-4 py-2">{{ doc.expiry_date|default:'-' }}</td>
-              <td class="px-4 py-2">
-                <div class="flex flex-wrap gap-2">
-                  <a href="{% url 'fleet:branch_document_detail' object.pk doc.pk %}" class="px-3 py-1.5 bg-white border border-gray-300 rounded text-xs text-gray-700 hover:bg-gray-50">View</a>
-                  <a href="{% url 'fleet:branch_document_edit' object.pk doc.pk %}" class="px-3 py-1.5 bg-indigo-600 rounded text-xs text-white hover:bg-indigo-700">Edit</a>
-                  <form method="post" action="{% url 'fleet:branch_document_delete' object.pk doc.pk %}" onsubmit="return confirm('تأكيد حذف المستند؟');">
-                    {% csrf_token %}
-                    <button type="submit" class="px-3 py-1.5 bg-red-600 rounded text-xs text-white hover:bg-red-700">Delete</button>
-                  </form>
-                </div>
-              </td>
-            </tr>
-            {% empty %}
-            <tr><td class="px-4 py-2" colspan="5">No documents</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
+  <div class="grid gap-4 lg:grid-cols-3">
+    <section class="cf-card flex flex-col gap-4 p-5 lg:col-span-2">
+      <h2 class="text-[17px] font-semibold">{% translate "Details" %}</h2>
+      <dl class="cf-dl">
+        <div><dt>{% translate "Manager" %}</dt><dd>{{ object.manager|default:"—" }}</dd></div>
+        <div><dt>{% translate "Opening date" %}</dt><dd>{{ object.start_date|date:"j F Y"|default:"—" }}</dd></div>
+        <div><dt>{% translate "Region" %}</dt><dd>{{ object.region|default:"—" }}</dd></div>
+        <div><dt>{% translate "Department" %}</dt><dd>{{ object.department|default:"—" }}</dd></div>
+        <div><dt>{% translate "Phone" %}</dt><dd dir="ltr" class="text-start">{% if object.contact_phone %}<a href="tel:{{ object.contact_phone }}" class="cf-link">{{ object.contact_phone }}</a>{% else %}—{% endif %}</dd></div>
+        <div><dt>{% translate "Email" %}</dt><dd dir="ltr" class="text-start">{% if object.contact_email %}<a href="mailto:{{ object.contact_email }}" class="cf-link break-all">{{ object.contact_email }}</a>{% else %}—{% endif %}</dd></div>
+        {% if object.address %}<div class="sm:col-span-2"><dt>{% translate "Address" %}</dt><dd class="whitespace-pre-line font-normal">{{ object.address }}</dd></div>{% endif %}
+        {% if object.notes %}<div class="sm:col-span-2"><dt>{% translate "Notes" %}</dt><dd class="whitespace-pre-line font-normal">{{ object.notes }}</dd></div>{% endif %}
+      </dl>
     </section>
 
-    <hr class="my-6">
-    <section class="p-4 bg-white rounded shadow">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-lg font-semibold">Recent Maintenance Requests</h2>
-        <div class="text-sm text-gray-500">Total: {{ maintenance_count }}</div>
+    <section class="cf-card flex flex-col gap-3 p-5">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-[17px] font-semibold">{% translate "Branch QR" %}</h2>
+        {% if object.qr_enabled %}<span class="cf-badge bg-green-100 text-green-900">{% translate "Enabled" %}</span>{% else %}<span class="cf-badge bg-slate-100 text-slate-700">{% translate "Disabled" %}</span>{% endif %}
       </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm text-left text-gray-600">
-          <thead class="bg-gray-50">
-            <tr>
-              <th class="px-4 py-2">ID</th>
-              <th class="px-4 py-2">Title</th>
-              <th class="px-4 py-2">Status</th>
-              <th class="px-4 py-2">Created</th>
-              <th class="px-4 py-2">Days</th>
-              <th class="px-4 py-2">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for item in maintenance_items %}
-            <tr class="border-t">
-              <td class="px-4 py-2">#{{ item.request.pk }}</td>
-              <td class="px-4 py-2">{{ item.request.title }}</td>
-              <td class="px-4 py-2">{{ item.request.get_status_display }}</td>
-              <td class="px-4 py-2">{{ item.request.created_at|date:"Y-m-d H:i" }}</td>
-              <td class="px-4 py-2">{{ item.days_in_maintenance }}</td>
-              <td class="px-4 py-2">
-                <a href="{% url 'maintenance:request_detail' item.request.pk %}" class="px-3 py-1.5 bg-white border border-gray-300 rounded text-xs text-gray-700 hover:bg-gray-50">View</a>
-              </td>
-            </tr>
-            {% empty %}
-            <tr><td class="px-4 py-2" colspan="6">No maintenance requests</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
+      {% if object.qr_code_image %}
+      <a href="{{ object.qr_code_image.url }}" target="_blank" rel="noopener" class="mx-auto block"><img src="{{ object.qr_code_image.url }}" alt="{% blocktranslate with name=object.name %}QR code for {{ name }}{% endblocktranslate %}" class="h-40 w-40 rounded-lg border border-slate-200 bg-white p-2"></a>
+      {% endif %}
+      {% with qr_url=object.get_qr_url %}{% if qr_url %}
+      <a href="{{ qr_url }}" target="_blank" rel="noopener" dir="ltr" class="break-all rounded-lg bg-slate-50 px-3 py-2 text-xs text-accent hover:underline">{{ qr_url }}</a>
+      {% elif not object.qr_enabled %}
+      <p class="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">{% translate "QR reports are turned off for this branch." %}</p>
+      {% endif %}{% endwith %}
     </section>
+  </div>
+
+  <section class="cf-card flex flex-col gap-4 p-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 class="text-[17px] font-semibold">{% translate "Documents" %}</h2>
+      <a href="{% url 'fleet:branch_document_create' object.pk %}" class="cf-btn cf-btn-secondary">{% translate "Add document" %}</a>
+    </div>
+    <ul class="flex flex-col gap-2">
+      {% for doc in documents %}
+      <li class="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 p-3">
+        <a href="{% url 'fleet:branch_document_detail' object.pk doc.pk %}" class="flex min-w-0 flex-1 flex-col">
+          <span class="font-semibold">{{ doc.get_document_type_display }}{% if doc.number %} <span class="font-normal text-slate-500" dir="ltr">· {{ doc.number }}</span>{% endif %}</span>
+          <span class="text-[13px] text-slate-600">{% if doc.expiry_date %}{% blocktranslate with date=doc.expiry_date|date:"j F Y" %}Expires {{ date }}{% endblocktranslate %}{% else %}{% translate "No expiry date" %}{% endif %}</span>
+        </a>
+        <div class="flex gap-2">
+          <a href="{% url 'fleet:branch_document_edit' object.pk doc.pk %}" class="cf-btn cf-btn-secondary min-h-[36px] px-3">{% translate "Edit" %}</a>
+          <form method="post" action="{% url 'fleet:branch_document_delete' object.pk doc.pk %}" data-confirm="{% translate 'Delete this document?' %}">
+            {% csrf_token %}<button type="submit" class="cf-btn cf-btn-danger-outline min-h-[36px] px-3">{% translate "Delete" %}</button>
+          </form>
+        </div>
+      </li>
+      {% empty %}
+      <li class="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">{% translate "No documents yet." %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="cf-card flex flex-col gap-4 p-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 class="text-[17px] font-semibold">{% translate "Recent maintenance requests" %}</h2>
+      <span class="text-sm text-slate-600">{% blocktranslate count counter=maintenance_count %}{{ counter }} request{% plural %}{{ counter }} requests{% endblocktranslate %}</span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="cf-table min-w-[600px]">
+        <thead><tr>
+          <th scope="col">{% translate "Request" %}</th>
+          <th scope="col">{% translate "Status" %}</th>
+          <th scope="col">{% translate "Created" %}</th>
+          <th scope="col">{% translate "Days" %}</th>
+        </tr></thead>
+        <tbody>
+          {% for item in maintenance_items %}
+          <tr>
+            <td><a href="{% url 'maintenance:request_detail' item.request.pk %}" class="cf-link">{{ item.request.title }}</a> <span class="text-xs text-slate-500">#{{ item.request.pk }}</span></td>
+            <td>{{ item.request.get_status_display }}</td>
+            <td class="whitespace-nowrap">{{ item.request.created_at|date:"Y-m-d" }}</td>
+            <td>{{ item.days_in_maintenance }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="py-6 text-center text-slate-600">{% translate "No maintenance requests yet." %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </section>
 </div>
 {% endblock %}
-

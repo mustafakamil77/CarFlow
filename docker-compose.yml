@@ -1,48 +1,57 @@
+# Settings shared by the web app and the background worker.
+x-carflow: &carflow
+  build: .
+  image: carflow-app
+  env_file:
+    - .env
+  environment:
+    DEBUG: "0"
+    SECRET_KEY: "${SECRET_KEY}"
+    ALLOWED_HOSTS: "car.alsajana.site,car.alsajana.com,192.168.8.26,localhost,127.0.0.1"
+    CSRF_TRUSTED_ORIGINS: "https://car.alsajana.site,https://car.alsajana.com"
+    QR_PUBLIC_BASE_URL: "https://car.alsajana.com"
+    SERVE_MEDIA: "1"
+    TRUST_PROXY_IP_HEADERS: "1"
+    SECURE_SSL_REDIRECT: "0"   # 👈 هذا أهم سطر
+    SESSION_COOKIE_SECURE: "0"
+    CSRF_COOKIE_SECURE: "0"
+
+    DB_ENGINE: "${DB_ENGINE:-django.db.backends.sqlite3}"
+    DB_NAME: "${DB_NAME:-/app/data/db.sqlite3}"
+    DB_USER: "${DB_USER:-}"
+    DB_PASSWORD: "${DB_PASSWORD:-}"
+    DB_HOST: "${DB_HOST:-}"
+    DB_PORT: "${DB_PORT:-}"
+  # No published ports: the app is reachable only through the Cloudflare
+  # Tunnel (cloudflared container on the shared "comp_hs" network, service
+  # URL http://carflow:8002).
+  networks:
+    - comp_hs
+  restart: unless-stopped
+
 services:
   carflow:
-    build: .
+    <<: *carflow
     container_name: carflow
-    env_file:
-      - .env
-
-    command: >
-      sh -c "
-      python manage.py migrate &&
-      python manage.py collectstatic --noinput &&
-      gunicorn project.wsgi:application --bind 0.0.0.0:8002 --workers 3 --timeout 120
-      "
-
-    environment:
-      DEBUG: "0"
-      SECRET_KEY: "${SECRET_KEY}"
-      ALLOWED_HOSTS: "car.alsajana.site,car.alsajana.com,192.168.8.26,localhost,127.0.0.1"
-      CSRF_TRUSTED_ORIGINS: "https://car.alsajana.site,https://car.alsajana.com"
-      QR_PUBLIC_BASE_URL: "https://car.alsajana.com"
-      SERVE_MEDIA: "1"
-      TRUST_PROXY_IP_HEADERS: "1"
-      SECURE_SSL_REDIRECT: "0"   # 👈 هذا أهم سطر
-      SESSION_COOKIE_SECURE: "0"
-      CSRF_COOKIE_SECURE: "0"
-
-      DB_ENGINE: "${DB_ENGINE:-django.db.backends.sqlite3}"
-      DB_NAME: "${DB_NAME:-/app/data/db.sqlite3}"
-      DB_USER: "${DB_USER:-}"
-      DB_PASSWORD: "${DB_PASSWORD:-}"
-      DB_HOST: "${DB_HOST:-}"
-      DB_PORT: "${DB_PORT:-}"
-
+    command: sh scripts/start-web.sh
+    # The SQLite database is ./data/db.sqlite3 on the host. A directory (not
+    # a single file) is mounted so the web app and the worker share
+    # SQLite's journal files too.
     volumes:
       - media:/app/media
       - staticfiles:/app/staticfiles
-      - ./db.sqlite3:/app/data/db.sqlite3
+      - ./data:/app/data
 
-    # No published ports: the app is reachable only through the Cloudflare
-    # Tunnel (cloudflared container on the shared "comp_hs" network, service
-    # URL http://carflow:8002).
-    networks:
-      - comp_hs
-
-    restart: unless-stopped
+  # Background tasks (django-q): Web Push delivery and other queued jobs.
+  worker:
+    <<: *carflow
+    container_name: carflow-worker
+    command: python manage.py qcluster
+    volumes:
+      - media:/app/media
+      - ./data:/app/data
+    depends_on:
+      - carflow
 
 
 networks:

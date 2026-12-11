@@ -1,3 +1,5 @@
+from django.contrib.auth.models import AnonymousUser
+
 from accounts.permissions import (
     can_access_pending_requests,
     can_view_car_maintenance_reports,
@@ -15,15 +17,24 @@ def employee_profile(request):
     return {"employee_profile": profile}
 
 
-def carflow_permissions(request):
-    """Role flags for templates, e.g. {% if carflow_perms.is_fleet_manager %}."""
-    user = getattr(request, "user", None)
-    return {
-        "carflow_perms": {
+def permission_flags(user):
+    """Role flags for a user, computed once per request (the user object is per request)."""
+    if user is None:
+        user = AnonymousUser()
+    flags = getattr(user, "_carflow_flags", None)
+    if flags is None:
+        flags = {
             "is_fleet_manager": is_fleet_manager(user),
             "is_hr_admin": is_hr_admin(user),
             "is_maintenance_staff": is_maintenance_staff(user),
             "can_access_pending_requests": can_access_pending_requests(user),
             "can_view_car_maintenance_reports": can_view_car_maintenance_reports(user),
         }
-    }
+        if user.is_authenticated:
+            user._carflow_flags = flags
+    return flags
+
+
+def carflow_permissions(request):
+    """Role flags for templates, e.g. {% if carflow_perms.is_fleet_manager %}."""
+    return {"carflow_perms": permission_flags(getattr(request, "user", None))}

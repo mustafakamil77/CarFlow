@@ -1,0 +1,13 @@
+{% load i18n %}{# One form field: label, widget, help text and errors. Usage: {% include "partials/form_field.html" with field=form.name %} #}
+{% if field.is_hidden %}{{ field }}{% else %}
+<div class="flex flex-col gap-1.5{% if span %} {{ span }}{% endif %}">
+  {% if field.widget_type == "checkbox" %}
+  <label for="{{ field.id_for_label }}" class="flex min-h-[44px] items-center gap-2.5 text-[15px]">{{ field }}<span>{{ field.label }}</span></label>
+  {% else %}
+  <label for="{{ field.id_for_label }}" class="cf-label">{{ field.label }}{% if field.field.required %}<span class="text-red-600" aria-hidden="true"> *</span>{% endif %}</label>
+  {{ field }}
+  {% endif %}
+  {% if field.help_text %}<p id="{{ field.auto_id }}_helptext" class="text-[13px] text-slate-500">{{ field.help_text|safe }}</p>{% endif %}
+  {% for error in field.errors %}<p class="text-sm text-red-700">{{ error }}</p>{% endfor %}
+</div>
+{% endif %}

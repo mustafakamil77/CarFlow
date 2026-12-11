@@ -207,6 +207,10 @@ class VehicleQRReportTests(TestCase):
         User = get_user_model()
         user = User.objects.create_user(username="dash", password="x")
         self.client.force_login(user)
+        # Fleet-wide figures are for fleet managers only.
+        response = self.client.get(reverse("reports:analytics_api"))
+        self.assertEqual(response.status_code, 403)
+        with_groups(user, "Manager")
         response = self.client.get(reverse("reports:analytics_api"))
         self.assertEqual(response.status_code, 200)
         payload = response.json()
@@ -453,7 +457,7 @@ class VehicleQRReportTests(TestCase):
         dashboard_response = self.client.get(reverse("reports:dashboard"))
         self.assertEqual(dashboard_response.status_code, 200)
         self.assertContains(dashboard_response, reverse("reports:car_maintenance_report"))
-        self.assertContains(dashboard_response, "Car Maintenance Report")
+        self.assertContains(dashboard_response, "تقرير صيانة المركبة")
 
         report_response = self.client.get(reverse("reports:car_maintenance_report"))
         self.assertEqual(report_response.status_code, 200)

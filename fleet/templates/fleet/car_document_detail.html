@@ -1,52 +1,36 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block content %}
-<div class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
-  <section class="max-w-3xl mx-auto bg-white rounded-lg shadow-sm border border-gray-200 p-6 sm:p-8">
-    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-      <div class="min-w-0">
-        <h1 class="text-xl font-bold text-gray-900">Document Details</h1>
-        <div class="text-sm text-gray-600 mt-1">{{ car.plate_number }} — {{ car.brand }} {{ car.vehicle_type }} ({{ car.year }})</div>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <a href="{% url 'fleet:car_detail' car.pk %}" class="rounded-md bg-white px-4 py-2 text-sm font-semibold text-gray-700 border border-gray-300 shadow-sm hover:bg-gray-50">Back</a>
-        <a href="{% url 'fleet:car_document_edit' car.pk document.pk %}" class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700">Edit</a>
-        <form method="post" action="{% url 'fleet:car_document_delete' car.pk document.pk %}" onsubmit="return confirm('تأكيد حذف المستند؟');">
-          {% csrf_token %}
-          <button type="submit" class="rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-700">Delete</button>
-        </form>
-      </div>
+<div class="mx-auto flex max-w-3xl flex-col gap-5">
+  <header class="flex flex-wrap items-end justify-between gap-3">
+    <div class="flex flex-col gap-1">
+      <nav aria-label="{% translate 'Breadcrumb' %}" class="text-sm text-slate-600"><a href="{% url 'fleet:car_list' %}" class="cf-link">{% translate "Vehicles" %}</a> <span aria-hidden="true">/</span> <a href="{% url 'fleet:car_detail' car.pk %}#tab-documents" class="cf-link">{{ car.plate_number }}</a></nav>
+      <h1 class="text-2xl font-bold">{{ document.get_document_type_display }}</h1>
     </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6 text-sm">
-      <div class="rounded-md bg-gray-50 border border-gray-100 p-4">
-        <div class="text-gray-500">Type</div>
-        <div class="font-semibold text-gray-900 mt-1">{{ document.get_document_type_display }}</div>
-      </div>
-      <div class="rounded-md bg-gray-50 border border-gray-100 p-4">
-        <div class="text-gray-500">Number</div>
-        <div class="font-semibold text-gray-900 mt-1">{{ document.number }}</div>
-      </div>
-      <div class="rounded-md bg-gray-50 border border-gray-100 p-4">
-        <div class="text-gray-500">Issue Date</div>
-        <div class="font-semibold text-gray-900 mt-1">{{ document.issue_date|default:"-" }}</div>
-      </div>
-      <div class="rounded-md bg-gray-50 border border-gray-100 p-4">
-        <div class="text-gray-500">Expiry Date</div>
-        <div class="font-semibold text-gray-900 mt-1">{{ document.expiry_date|default:"-" }}</div>
-      </div>
+    <div class="flex flex-wrap gap-2">
+      <a href="{% url 'fleet:car_document_edit' car.pk document.pk %}" class="cf-btn cf-btn-secondary">{% translate "Edit" %}</a>
+      <form method="post" action="{% url 'fleet:car_document_delete' car.pk document.pk %}" data-confirm="{% translate 'Delete this document?' %}">
+        {% csrf_token %}<button type="submit" class="cf-btn cf-btn-danger-outline">{% translate "Delete" %}</button>
+      </form>
     </div>
-
-    <div class="mt-6">
-      <div class="text-sm font-semibold text-gray-900 mb-2">Image</div>
-      {% if document.image %}
-        <a href="{{ document.image.url }}" target="_blank" rel="noopener" class="block border rounded-lg overflow-hidden bg-white">
-          <img src="{{ document.image.url }}" alt="" class="w-full h-auto max-h-[520px] object-contain bg-white">
-        </a>
-      {% else %}
-        <div class="text-sm text-gray-600">No image</div>
-      {% endif %}
-    </div>
+  </header>
+  <section class="cf-card flex flex-col gap-4 p-5">
+    <dl class="cf-dl">
+      <div><dt>{% translate "Document type" %}</dt><dd>{{ document.get_document_type_display }}</dd></div>
+      <div><dt>{% translate "Number" %}</dt><dd dir="auto">{{ document.number|default:"—" }}</dd></div>
+      <div><dt>{% translate "Issue date" %}</dt><dd>{{ document.issue_date|date:"j F Y"|default:"—" }}</dd></div>
+      <div><dt>{% translate "Expiry date" %}</dt><dd>{{ document.expiry_date|date:"j F Y"|default:"—" }}</dd></div>
+    </dl>
+  </section>
+  <section class="cf-card flex flex-col gap-3 p-5">
+    <h2 class="text-[17px] font-semibold">{% translate "Scan or photo" %}</h2>
+    {% if document.image %}
+    <a href="{{ document.image.url }}" target="_blank" rel="noopener" class="block overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <img src="{{ document.image.url }}" alt="{{ document.get_document_type_display }}" class="max-h-[520px] w-full object-contain">
+    </a>
+    {% else %}
+    <p class="text-sm text-slate-600">{% translate "No file attached." %}</p>
+    {% endif %}
   </section>
 </div>
 {% endblock %}
-

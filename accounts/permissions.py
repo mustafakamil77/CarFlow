@@ -140,6 +140,25 @@ def is_branch_only_scope(user):
     return has_branch and not has_central and not has_other
 
 
+def managed_branch_ids(user):
+    """Branch ids a branch-scoped user is responsible for: the branches
+    their Employee profile manages, else the active branches of their
+    department. Empty when there is no profile (no branch restriction)."""
+    if not user or not user.is_authenticated:
+        return set()
+    profile = getattr(user, "employee_profile", None)
+    if profile:
+        if profile.managed_branches.exists():
+            return set(profile.managed_branches.values_list("id", flat=True))
+        if profile.department:
+            from fleet.models import Branch
+
+            return set(
+                Branch.objects.filter(is_active=True, department=profile.department).values_list("id", flat=True)
+            )
+    return set()
+
+
 def is_fleet_manager(user):
     if is_system_admin(user):
         return True

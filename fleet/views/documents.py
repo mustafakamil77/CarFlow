@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect
 from django.contrib.auth.mixins import LoginRequiredMixin
 from accounts.permissions import FleetManagerRequiredMixin as ManagerRequiredMixin, visible_cars
+from django.utils.translation import gettext_lazy as _
 from ..forms import (
     CarDocumentForm,
 )
@@ -28,7 +29,7 @@ class CarDocumentCreateView(ManagerRequiredMixin, FormView):
         instance = form.save(commit=False)
         instance.car = self.car
         instance.save()
-        messages.success(self.request, "Car document added successfully.")
+        messages.success(self.request, _("Car document added successfully."))
         return redirect("fleet:car_detail", pk=self.car.pk)
 
 
@@ -69,7 +70,7 @@ class CarDocumentUpdateView(ManagerRequiredMixin, FormView):
 
     def form_valid(self, form):
         form.save()
-        messages.success(self.request, "Car document updated successfully.")
+        messages.success(self.request, _("Car document updated successfully."))
         return redirect("fleet:car_detail", pk=self.car.pk)
 
 
@@ -78,5 +79,5 @@ class CarDocumentDeleteView(ManagerRequiredMixin, View):
         car = get_object_or_404(Car, pk=kwargs["car_pk"])
         document = get_object_or_404(CarDocument, pk=kwargs["doc_pk"], car=car)
         document.delete()
-        messages.success(request, "Car document deleted successfully.")
+        messages.success(request, _("Car document deleted successfully."))
         return redirect("fleet:car_detail", pk=car.pk)

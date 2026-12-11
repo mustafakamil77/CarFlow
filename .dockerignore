@@ -1,0 +1,15 @@
+# Keep secrets, data and local artefacts out of the image.
+.env
+.env.*
+!.env.example
+db.sqlite3*
+data/
+media/
+staticfiles/
+.cache/
+.git/
+.github/
+**/__pycache__/
+*.py[cod]
+venv/
+.venv/

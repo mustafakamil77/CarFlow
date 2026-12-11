@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block content %}
+<div class="mx-auto max-w-3xl">
+  <div class="mb-4 flex items-center justify-between gap-3">
+    <h1 class="text-xl font-bold text-slate-800">{% translate "Notifications" %}</h1>
+    <form method="post" action="{% url 'notifications:mark_all_read' %}">
+      {% csrf_token %}
+      <button type="submit" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">{% translate "Mark all as read" %}</button>
+    </form>
+  </div>
+  <ul class="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+    {% for n in notifications %}
+    <li>
+      <a href="{% url 'notifications:open' n.pk %}" class="flex gap-3 px-4 py-4 hover:bg-slate-50{% if not n.is_read %} bg-blue-50/60{% endif %}">
+        <span aria-hidden="true" class="mt-1.5 h-2 w-2 shrink-0 rounded-full {% if n.is_read %}bg-transparent{% else %}bg-blue-600{% endif %}"></span>
+        <span class="min-w-0 flex-1">
+          <span class="block font-medium text-slate-800">{{ n.title }}{% if not n.is_read %} <span class="sr-only">({% translate "unread" %})</span>{% endif %}</span>
+          <span class="block text-sm text-slate-600">{{ n.body }}</span>
+        </span>
+        <time class="shrink-0 text-xs text-slate-400" datetime="{{ n.created_at|date:'c' }}">{{ n.created_at|date:"SHORT_DATETIME_FORMAT" }}</time>
+      </a>
+    </li>
+    {% empty %}
+    <li class="px-4 py-12 text-center text-slate-500">{% translate "No notifications yet." %}</li>
+    {% endfor %}
+  </ul>
+  {% if page_obj.has_other_pages %}
+  <nav class="mt-4 flex items-center justify-between text-sm" aria-label="{% translate 'Pages' %}">
+    {% if page_obj.has_previous %}<a class="font-medium text-blue-700 hover:underline" href="?page={{ page_obj.previous_page_number }}">{% translate "Newer" %}</a>{% else %}<span></span>{% endif %}
+    <span class="text-slate-500">{% blocktranslate with page=page_obj.number pages=page_obj.paginator.num_pages %}Page {{ page }} of {{ pages }}{% endblocktranslate %}</span>
+    {% if page_obj.has_next %}<a class="font-medium text-blue-700 hover:underline" href="?page={{ page_obj.next_page_number }}">{% translate "Older" %}</a>{% else %}<span></span>{% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}
