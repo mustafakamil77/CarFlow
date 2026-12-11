@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils.translation import gettext_lazy as _, pgettext_lazy
 from django.conf import settings
 
 import secrets
@@ -11,17 +12,17 @@ from django.utils.text import slugify
 class Car(models.Model):
 
     STATUS_CHOICES = [
-        ("available", "Available"),
-        ("assigned", "Assigned"),
-        ("maintenance", "Maintenance"),
-        ("inactive", "Inactive"),
+        ("available", pgettext_lazy("car status", "Available")),
+        ("assigned", pgettext_lazy("car status", "Assigned")),
+        ("maintenance", pgettext_lazy("car status", "Maintenance")),
+        ("inactive", pgettext_lazy("car status", "Inactive")),
     ]
 
     VEHICLE_TYPE_CHOICES = [
-        ("Sedan", "Sedan"),
-        ("Reefer Van", "Chiller Van"),
-        ("Reefer Truck", "Reefer Truck"),
-        ("Reefer Pickup", "Reefer Pickup"),
+        ("Sedan", _("Sedan")),
+        ("Reefer Van", _("Chiller Van")),
+        ("Reefer Truck", _("Reefer Truck")),
+        ("Reefer Pickup", _("Reefer Pickup")),
     ]
 
     plate_number = models.CharField(max_length=20, unique=True, db_index=True)
@@ -246,10 +247,10 @@ class Branch(models.Model):
 class CarDocument(models.Model):
 
     DOCUMENT_TYPES = [
-        ("license", "License"),
-        ("transport_license", "Transport License"),
-        ("insurance", "Insurance"),
-        ("inspection", "Inspection"),
+        ("license", _("License")),
+        ("transport_license", _("Transport License")),
+        ("insurance", _("Insurance")),
+        ("inspection", _("Inspection")),
     ]
 
     car = models.ForeignKey(
@@ -281,10 +282,10 @@ class CarDocument(models.Model):
 
 class BranchDocument(models.Model):
     DOCUMENT_TYPES = [
-        ("operating_license", "Operating License"),
-        ("lease_contract", "Lease Contract"),
-        ("safety_certificate", "Safety Certificate"),
-        ("other", "Other"),
+        ("operating_license", _("Operating License")),
+        ("lease_contract", _("Lease Contract")),
+        ("safety_certificate", _("Safety Certificate")),
+        ("other", _("Other")),
     ]
 
     branch = models.ForeignKey(
@@ -355,12 +356,12 @@ class CarAssignment(models.Model):
 class CarEvent(models.Model):
 
     EVENT_TYPES = [
-        ("inspection", "Inspection"),
-        ("handover", "Handover"),
-        ("return", "Return"),
-        ("maintenance", "Maintenance"),
-        ("accident", "Accident"),
-        ("status_change", "Status Change"),
+        ("inspection", _("Inspection")),
+        ("handover", _("Handover")),
+        ("return", _("Return")),
+        ("maintenance", _("Maintenance")),
+        ("accident", _("Accident")),
+        ("status_change", _("Status Change")),
     ]
 
     car = models.ForeignKey(
@@ -435,11 +436,11 @@ class CarEventAttachment(models.Model):
 class CarImage(models.Model):
 
     POSITION_CHOICES = [
-        ("front", "Front"),
-        ("rear", "Rear"),
-        ("left", "Left"),
-        ("right", "Right"),
-        ("interior", "Interior"),
+        ("front", _("Front")),
+        ("rear", _("Rear")),
+        ("left", _("Left")),
+        ("right", _("Right")),
+        ("interior", _("Interior")),
     ]
 
     car = models.ForeignKey(
@@ -461,12 +462,12 @@ class CarImage(models.Model):
 
 class CarCost(models.Model):
     CATEGORY_CHOICES = [
-        ("maintenance", "Maintenance"),
-        ("fuel", "Fuel"),
-        ("wash", "Wash"),
-        ("insurance", "Insurance"),
-        ("registration", "Registration"),
-        ("other", "Other"),
+        ("maintenance", _("Maintenance")),
+        ("fuel", _("Fuel")),
+        ("wash", _("Wash")),
+        ("insurance", _("Insurance")),
+        ("registration", _("Registration")),
+        ("other", _("Other")),
     ]
 
     car = models.ForeignKey(

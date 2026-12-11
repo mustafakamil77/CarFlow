@@ -8,6 +8,32 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5;\n"
 
+#: reports/templates/reports/dashboard.html:65
+#, python-format
+msgid "%(counter)s vehicle has not sent a reading yet"
+msgid_plural "%(counter)s vehicles have not sent a reading yet"
+msgstr[0] "لم ترسل %(counter)s مركبة قراءة العداد بعد"
+msgstr[1] "مركبة واحدة لم ترسل قراءة العداد بعد"
+msgstr[2] "مركبتان لم ترسلا قراءة العداد بعد"
+msgstr[3] "%(counter)s مركبات لم ترسل قراءة العداد بعد"
+msgstr[4] "%(counter)s مركبة لم ترسل قراءة العداد بعد"
+msgstr[5] "%(counter)s مركبة لم ترسل قراءة العداد بعد"
+
+#: reports/templates/reports/dashboard.html:42
+#, python-format
+msgid "%(maintenance)s maintenance · %(mileage)s odometer"
+msgstr "%(maintenance)s صيانة · %(mileage)s عداد"
+
+#: reports/templates/reports/dashboard.html:37
+#, python-format
+msgid "%(new)s new · %(progress)s in progress"
+msgstr "%(new)s جديد · %(progress)s قيد التنفيذ"
+
+#: reports/templates/reports/dashboard.html:32
+#, python-format
+msgid "%(percent)s%% of the fleet"
+msgstr "%(percent)s%% من الأسطول"
+
 #: notifications/messages.py:14 notifications/messages.py:15
 #, python-format
 msgid "%(target)s: %(title)s"
@@ -16,6 +42,53 @@ msgstr "%(target)s: %(title)s"
 #: templates/partials/sidebar.html:40
 msgid "(opens in a new tab)"
 msgstr "(يفتح في تبويب جديد)"
+
+#: fleet/models.py:363
+msgid "Accident"
+msgstr "حادث"
+
+#: reports/templates/reports/dashboard.html:19
+msgid "Add vehicle"
+msgstr "إضافة مركبة"
+
+#: reports/templates/reports/dashboard.html:73
+msgid "Alerts"
+msgstr "تنبيهات"
+
+#: reports/templates/reports/dashboard.html:172
+msgid "All regions"
+msgstr "كل المناطق"
+
+#: reports/templates/reports/dashboard.html:126
+msgid "All statuses"
+msgstr "كل الحالات"
+
+#: reports/templates/reports/dashboard.html:119
+msgid "All types"
+msgstr "كل الأنواع"
+
+#: maintenance/models.py:12 pending_requests/models.py:14
+#: reports/templates/reports/dashboard.html:128
+msgid "Approved"
+msgstr "معتمد"
+
+#: fleet/models.py:16
+msgctxt "car status"
+msgid "Assigned"
+msgstr "مسلّمة لسائق"
+
+#: reports/templates/reports/dashboard.html:30
+msgid "Available"
+msgstr "متاحة"
+
+#: fleet/models.py:15
+msgctxt "car status"
+msgid "Available"
+msgstr "متاحة"
+
+#: reports/templates/reports/dashboard.html:40
+msgid "Awaiting approval"
+msgstr "بانتظار الموافقة"
 
 #: templates/pwa/offline.html:40
 msgid "Back to home"
@@ -33,7 +106,11 @@ msgstr "تطبيق صيانة الفروع"
 msgid "Branches"
 msgstr "الفروع"
 
-#: project/navigation.py:57
+#: reports/templates/reports/dashboard.html:187
+msgid "Cancel"
+msgstr "إلغاء"
+
+#: project/navigation.py:57 reports/templates/reports/dashboard.html:13
 msgid "Car maintenance report"
 msgstr "تقرير صيانة المركبة"
 
@@ -51,20 +128,57 @@ msgid "Change language to %(name)s"
 msgstr "تغيير اللغة إلى %(name)s"
 
 #: templates/pwa/offline.html:37
-msgid "Check your network connection and try again. Data is shown live from the system, so pages need a connection."
-msgstr "تحقّق من اتصال الشبكة ثم حاول مرة أخرى. البيانات تُعرض مباشرة من النظام، لذلك تحتاج الصفحات إلى اتصال."
+msgid ""
+"Check your network connection and try again. Data is shown live from the "
+"system, so pages need a connection."
+msgstr ""
+"تحقّق من اتصال الشبكة ثم حاول مرة أخرى. البيانات تُعرض مباشرة من النظام، "
+"لذلك تحتاج الصفحات إلى اتصال."
+
+#: fleet/models.py:23
+msgid "Chiller Van"
+msgstr "فان مبرد"
+
+#: reports/templates/reports/dashboard.html:166
+msgid "Close"
+msgstr "إغلاق"
 
 #: templates/partials/sidebar.html:13
 msgid "Close menu"
 msgstr "إغلاق القائمة"
 
-#: project/navigation.py:39
+#: maintenance/models.py:14 reports/templates/reports/dashboard.html:130
+#: reports/views/dashboard.py:122
+msgid "Completed"
+msgstr "مكتمل"
+
+#: reports/views/dashboard.py:238
+msgid "Cost"
+msgstr "التكلفة"
+
+#: project/navigation.py:39 reports/templates/reports/dashboard.html:8
 msgid "Dashboard"
 msgstr "لوحة التحكم"
+
+#: reports/templates/reports/dashboard.html:188
+msgid "Download"
+msgstr "تحميل"
 
 #: templates/partials/notification_bell.html:42
 msgid "Enable phone notifications"
 msgstr "تفعيل إشعارات الجوال"
+
+#: reports/templates/reports/dashboard.html:67
+msgid "Every vehicle has sent a reading this month."
+msgstr "أرسلت كل المركبات قراءة العداد لهذا الشهر."
+
+#: reports/templates/reports/dashboard.html:17
+msgid "Export"
+msgstr "تصدير"
+
+#: reports/templates/reports/dashboard.html:165
+msgid "Export vehicle QR codes"
+msgstr "تصدير رموز QR للمركبات"
 
 #: templates/partials/sidebar.html:32
 msgid "Field apps"
@@ -78,13 +192,82 @@ msgstr "الأسطول"
 msgid "Fleet management"
 msgstr "إدارة الأسطول"
 
-#: project/navigation.py:42
+#: reports/templates/reports/dashboard.html:48
+msgid "Fleet status"
+msgstr "حالة الأسطول"
+
+#: reports/templates/reports/dashboard.html:176
+msgid "Format"
+msgstr "الصيغة"
+
+#: fleet/models.py:439
+msgid "Front"
+msgstr "أمام"
+
+#: fleet/models.py:466 project/navigation.py:42
 msgid "Fuel"
 msgstr "الوقود"
+
+#: reports/templates/reports/dashboard.html:102
+#: reports/templates/reports/dashboard.html:103
+msgid "Fuel in the last 6 months"
+msgstr "الوقود في آخر 6 أشهر"
+
+#: fleet/models.py:360
+msgid "Handover"
+msgstr "تسليم"
+
+#: reports/templates/reports/home.html:6
+#, python-format
+msgid "Hello, %(name)s"
+msgstr "مرحباً، %(name)s"
+
+#: reports/templates/reports/dashboard.html:98
+#: reports/templates/reports/dashboard.html:99
+msgid "Highest fuel cost"
+msgstr "الأعلى تكلفة في الوقود"
 
 #: project/navigation.py:39
 msgid "Home"
 msgstr "الرئيسية"
+
+#: reports/templates/reports/dashboard.html:27
+#, python-format
+msgid "In %(counter)s region"
+msgid_plural "In %(counter)s regions"
+msgstr[0] "في %(counter)s منطقة"
+msgstr[1] "في منطقة واحدة"
+msgstr[2] "في منطقتين"
+msgstr[3] "في %(counter)s مناطق"
+msgstr[4] "في %(counter)s منطقة"
+msgstr[5] "في %(counter)s منطقة"
+
+#: maintenance/models.py:13
+msgid "In Progress"
+msgstr "قيد التنفيذ"
+
+#: fleet/models.py:18
+msgctxt "car status"
+msgid "Inactive"
+msgstr "غير نشطة"
+
+#: fleet/models.py:253 fleet/models.py:359
+#: reports/templates/reports/dashboard.html:120 reports/views/dashboard.py:116
+msgid "Inspection"
+msgstr "فحص"
+
+#: reports/views/dashboard.py:237
+msgid "Inspections"
+msgstr "الفحوصات"
+
+#: reports/templates/reports/dashboard.html:111
+msgid "Inspections and QR reports, newest first."
+msgstr "الفحوصات وبلاغات QR، الأحدث أولاً."
+
+#: reports/templates/reports/dashboard.html:94
+#: reports/templates/reports/dashboard.html:95
+msgid "Inspections in the last 14 days"
+msgstr "الفحوصات في آخر 14 يوماً"
 
 #: templates/partials/install_card.html:8
 msgid "Install"
@@ -94,13 +277,49 @@ msgstr "تثبيت"
 msgid "Install CarFlow on your device"
 msgstr "ثبّت CarFlow على جهازك"
 
+#: fleet/models.py:252 fleet/models.py:468
+msgid "Insurance"
+msgstr "تأمين"
+
+#: fleet/models.py:443
+msgid "Interior"
+msgstr "داخلية"
+
 #: templates/partials/install_card.html:6
 msgid "It opens full screen like an app, and faster."
 msgstr "يفتح كتطبيق بملء الشاشة وأسرع."
 
+#: reports/templates/reports/dashboard.html:23
+msgid "Key figures"
+msgstr "المؤشرات"
+
 #: templates/partials/language_switch.html:9
 msgid "Language"
 msgstr "اللغة"
+
+#: reports/templates/reports/home.html:26
+msgid "Latest notifications"
+msgstr "آخر الإشعارات"
+
+#: fleet/models.py:286
+msgid "Lease Contract"
+msgstr "عقد إيجار"
+
+#: reports/views/dashboard.py:161
+msgid "Leave requests to review"
+msgstr "طلبات إجازة بانتظار المراجعة"
+
+#: fleet/models.py:441
+msgid "Left"
+msgstr "يسار"
+
+#: fleet/models.py:250
+msgid "License"
+msgstr "استمارة"
+
+#: reports/views/dashboard.py:239
+msgid "Litres"
+msgstr "اللترات"
 
 #: templates/Registration/login.html:7 templates/Registration/login.html:84
 msgid "Log in"
@@ -118,13 +337,26 @@ msgstr "تسجيل الخروج"
 msgid "Main menu"
 msgstr "القائمة الرئيسية"
 
-#: project/navigation.py:44
+#: fleet/models.py:362 fleet/models.py:465 project/navigation.py:44
 msgid "Maintenance"
 msgstr "الصيانة"
+
+#: fleet/models.py:17
+msgctxt "car status"
+msgid "Maintenance"
+msgstr "في الصيانة"
 
 #: notifications/messages.py:9 notifications/models.py:13
 msgid "Maintenance completed"
 msgstr "اكتملت الصيانة"
+
+#: reports/templates/reports/dashboard.html:122 reports/views/dashboard.py:118
+msgid "Maintenance report"
+msgstr "بلاغ صيانة"
+
+#: reports/views/dashboard.py:157
+msgid "Maintenance reports waiting over a day"
+msgstr "بلاغات صيانة تنتظر أكثر من يوم"
 
 #: project/pwa.py:55
 msgid "Maintenance requests"
@@ -138,9 +370,14 @@ msgstr "طلبات الصيانة من البلاغ حتى الإكمال"
 msgid "Manage vehicles, maintenance and requests."
 msgstr "إدارة المركبات والصيانة والطلبات."
 
-#: notifications/templates/notifications/list.html:9 templates/partials/notification_bell.html:17
+#: notifications/templates/notifications/list.html:9
+#: templates/partials/notification_bell.html:17
 msgid "Mark all as read"
 msgstr "تعليم الكل كمقروء"
+
+#: reports/templates/reports/dashboard.html:15
+msgid "Monthly odometer report"
+msgstr "تقرير العداد الشهري"
 
 #: templates/partials/bottom_nav.html:11
 msgid "More"
@@ -154,6 +391,10 @@ msgstr "ملفي الشخصي"
 msgid "Need an account? Ask your system administrator."
 msgstr "ليس لديك حساب؟ تواصل مع مسؤول النظام."
 
+#: maintenance/models.py:11
+msgid "New"
+msgstr "جديد"
+
 #: notifications/messages.py:10 notifications/models.py:14
 msgid "New maintenance report"
 msgstr "بلاغ صيانة جديد"
@@ -166,15 +407,25 @@ msgstr "طلب صيانة جديد"
 msgid "Newer"
 msgstr "الأحدث"
 
+#: reports/templates/reports/dashboard.html:155
+msgid "No activity matches."
+msgstr "لا يوجد نشاط مطابق."
+
 #: templates/pwa/offline.html:8
 msgid "No connection"
 msgstr "لا يوجد اتصال"
+
+#: reports/views/dashboard.py:240
+msgid "No data yet."
+msgstr "لا توجد بيانات بعد."
 
 #: templates/pwa/offline.html:36
 msgid "No internet connection"
 msgstr "لا يوجد اتصال بالإنترنت"
 
-#: notifications/templates/notifications/list.html:25 templates/partials/notification_bell.html:34
+#: notifications/templates/notifications/list.html:25
+#: reports/templates/reports/home.html:38
+#: templates/partials/notification_bell.html:34
 msgid "No notifications yet."
 msgstr "لا توجد إشعارات بعد."
 
@@ -182,7 +433,13 @@ msgstr "لا توجد إشعارات بعد."
 msgid "Not now"
 msgstr "ليس الآن"
 
-#: notifications/apps.py:8 notifications/templates/notifications/list.html:6 project/navigation.py:70 templates/partials/notification_bell.html:5 templates/partials/notification_bell.html:13
+#: reports/templates/reports/dashboard.html:87
+msgid "Nothing needs your attention right now."
+msgstr "لا يوجد ما يحتاج انتباهك الآن."
+
+#: notifications/apps.py:8 notifications/templates/notifications/list.html:6
+#: project/navigation.py:70 templates/partials/notification_bell.html:5
+#: templates/partials/notification_bell.html:13
 msgid "Notifications"
 msgstr "الإشعارات"
 
@@ -190,9 +447,38 @@ msgstr "الإشعارات"
 msgid "Notifications on your phone when something needs you"
 msgstr "إشعارات على جوالك عندما يحتاجك أمر ما"
 
+#: reports/templates/reports/dashboard.html:121 reports/views/dashboard.py:117
+msgid "Odometer reading"
+msgstr "قراءة عداد"
+
+#: reports/templates/reports/dashboard.html:62
+msgid "Odometer readings this month"
+msgstr "قراءات العداد لهذا الشهر"
+
+#: reports/views/dashboard.py:153
+msgid "Odometer readings waiting over a day"
+msgstr "قراءات عداد تنتظر أكثر من يوم"
+
 #: notifications/templates/notifications/list.html:32
 msgid "Older"
 msgstr "الأقدم"
+
+#: reports/templates/reports/dashboard.html:142
+#: reports/templates/reports/dashboard.html:152
+msgid "Open"
+msgstr "فتح"
+
+#: reports/templates/reports/dashboard.html:35
+msgid "Open maintenance"
+msgstr "صيانة مفتوحة"
+
+#: fleet/models.py:285
+msgid "Operating License"
+msgstr "رخصة تشغيل"
+
+#: fleet/models.py:288 fleet/models.py:470
+msgid "Other"
+msgstr "أخرى"
 
 #: notifications/templates/notifications/list.html:31
 #, python-format
@@ -207,13 +493,62 @@ msgstr "الصفحات"
 msgid "Password"
 msgstr "كلمة المرور"
 
+#: reports/templates/reports/dashboard.html:184
+msgid ""
+"PDF gives a printable grid of QR codes, 12 per page. Excel and CSV give the "
+"vehicle list with each QR link."
+msgstr ""
+"ملف PDF يعطي شبكة رموز QR جاهزة للطباعة، 12 في كل صفحة. وملفا Excel وCSV "
+"يعطيان قائمة المركبات مع رابط QR لكل مركبة."
+
+#: pending_requests/models.py:13 reports/templates/reports/dashboard.html:127
+msgid "Pending"
+msgstr "قيد الانتظار"
+
 #: project/navigation.py:52
 msgid "Pending requests"
 msgstr "الطلبات المعلقة"
 
+#: reports/templates/reports/dashboard.html:140
+msgid "Plate"
+msgstr "اللوحة"
+
+#: reports/templates/reports/home.html:11
+msgid "Quick actions"
+msgstr "إجراءات سريعة"
+
 #: templates/partials/bottom_nav.html:2
 msgid "Quick navigation"
 msgstr "التنقل السريع"
+
+#: fleet/models.py:440
+msgid "Rear"
+msgstr "خلف"
+
+#: reports/templates/reports/dashboard.html:110
+msgid "Recent activity"
+msgstr "آخر النشاط"
+
+#: fleet/models.py:25
+msgid "Reefer Pickup"
+msgstr "بيك أب مبرد"
+
+#: fleet/models.py:24
+msgid "Reefer Truck"
+msgstr "شاحنة مبردة"
+
+#: reports/templates/reports/dashboard.html:170
+msgid "Region"
+msgstr "المنطقة"
+
+#: fleet/models.py:469
+msgid "Registration"
+msgstr "تسجيل"
+
+#: maintenance/models.py:15 pending_requests/models.py:15
+#: reports/templates/reports/dashboard.html:129
+msgid "Rejected"
+msgstr "مرفوض"
 
 #: notifications/messages.py:16
 #, python-format
@@ -228,6 +563,27 @@ msgstr "التقارير"
 msgid "Requests"
 msgstr "الطلبات"
 
+#: fleet/models.py:361
+msgid "Return"
+msgstr "استلام"
+
+#: fleet/models.py:442
+msgid "Right"
+msgstr "يمين"
+
+#: fleet/models.py:287
+msgid "Safety Certificate"
+msgstr "شهادة سلامة"
+
+#: reports/templates/reports/dashboard.html:114
+#: reports/templates/reports/dashboard.html:115
+msgid "Search by plate"
+msgstr "ابحث برقم اللوحة"
+
+#: fleet/models.py:22
+msgid "Sedan"
+msgstr "سيدان"
+
 #: project/navigation.py:61
 msgid "Settings"
 msgstr "الإعدادات"
@@ -240,13 +596,44 @@ msgstr "تخطَّ إلى المحتوى"
 msgid "Staff"
 msgstr "الموظفون"
 
+#: reports/templates/reports/dashboard.html:124
+#: reports/templates/reports/dashboard.html:141
+msgid "Status"
+msgstr "الحالة"
+
+#: fleet/models.py:364
+msgid "Status Change"
+msgstr "تغيير الحالة"
+
+#: reports/templates/reports/dashboard.html:138
+msgid "Time"
+msgstr "الوقت"
+
+#: reports/templates/reports/dashboard.html:25
+msgid "Total vehicles"
+msgstr "إجمالي المركبات"
+
+#: fleet/models.py:251
+msgid "Transport License"
+msgstr "كرت تشغيل"
+
 #: templates/pwa/offline.html:39
 msgid "Try again"
 msgstr "إعادة المحاولة"
 
+#: reports/templates/reports/dashboard.html:117
+#: reports/templates/reports/dashboard.html:139
+msgid "Type"
+msgstr "النوع"
+
 #: notifications/templates/notifications/list.html:18
 msgid "unread"
 msgstr "غير مقروء"
+
+#: reports/templates/reports/dashboard.html:9
+#, python-format
+msgid "Updated at %(time)s"
+msgstr "آخر تحديث %(time)s"
 
 #: templates/Registration/login.html:61
 msgid "Username"
@@ -260,13 +647,23 @@ msgstr "سجلات المركبات ووثائقها وتسليمها"
 msgid "Vehicles"
 msgstr "المركبات"
 
+#: reports/views/dashboard.py:160
+msgid "Vehicles in maintenance"
+msgstr "مركبات في الصيانة"
+
 #: templates/Registration/login.html:29
-msgid "Vehicles, handovers, maintenance and costs, for the office and the field."
+msgid ""
+"Vehicles, handovers, maintenance and costs, for the office and the field."
 msgstr "المركبات والتسليم والصيانة والتكاليف، للمكتب والميدان."
 
+#: reports/templates/reports/home.html:27
 #: templates/partials/notification_bell.html:38
 msgid "View all"
 msgstr "عرض الكل"
+
+#: fleet/models.py:467
+msgid "Wash"
+msgstr "غسيل"
 
 #: templates/Registration/login.html:46
 msgid "Welcome"

@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 from django.conf import settings
 from django.urls import reverse
 from django.utils import timezone
@@ -7,11 +8,11 @@ from fleet.models import Car
 class MaintenanceRequest(models.Model):
 
     STATUS_CHOICES = [
-        ("new", "New"),
-        ("approved", "Approved"),
-        ("in_progress", "In Progress"),
-        ("completed", "Completed"),
-        ("rejected", "Rejected"),
+        ("new", _("New")),
+        ("approved", _("Approved")),
+        ("in_progress", _("In Progress")),
+        ("completed", _("Completed")),
+        ("rejected", _("Rejected")),
     ]
 
     car = models.ForeignKey(

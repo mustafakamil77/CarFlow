@@ -207,6 +207,10 @@ class VehicleQRReportTests(TestCase):
         User = get_user_model()
         user = User.objects.create_user(username="dash", password="x")
         self.client.force_login(user)
+        # Fleet-wide figures are for fleet managers only.
+        response = self.client.get(reverse("reports:analytics_api"))
+        self.assertEqual(response.status_code, 403)
+        with_groups(user, "Manager")
         response = self.client.get(reverse("reports:analytics_api"))
         self.assertEqual(response.status_code, 200)
         payload = response.json()
