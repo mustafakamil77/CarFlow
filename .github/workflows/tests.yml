@@ -38,6 +38,9 @@ jobs:
       - name: No missing migrations
         run: python manage.py makemigrations --check --dry-run
 
+      - name: Static files collect as in production
+        run: python manage.py collectstatic --noinput --verbosity 0
+
       - name: Run tests
         run: python manage.py test --parallel auto
 
