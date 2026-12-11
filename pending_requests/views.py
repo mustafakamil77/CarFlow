@@ -219,7 +219,7 @@ class PendingRequestListView(PendingStaffAccessMixin, ListView):
 
 class PendingRequestDetailView(StaffRequiredMixin, DetailView):
     template_name = "pending_requests/request_detail.html"
-    context_object_name = "request"
+    context_object_name = "pending_request"
 
     def dispatch(self, request, *args, **kwargs):
         resp = super().dispatch(request, *args, **kwargs)
@@ -244,7 +244,7 @@ class PendingRequestDetailView(StaffRequiredMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        req = ctx.get("request")
+        req = ctx.get("pending_request")
         if not req:
             return ctx
 
@@ -458,7 +458,7 @@ class RejectRequestView(StaffRequiredMixin, View):
     def get(self, request, request_type, pk):
         pending_request = self._load_for_scope(request_type, pk, require_pending=True)
         form = RejectionForm()
-        return render(request, "pending_requests/reject_request.html", {"form": form, "request": pending_request, "request_type": request_type})
+        return render(request, "pending_requests/reject_request.html", {"form": form, "pending_request": pending_request, "request_type": request_type})
 
     def post(self, request, request_type, pk):
         is_ajax = (
@@ -539,7 +539,7 @@ class RejectRequestView(StaffRequiredMixin, View):
         
         # If form is not valid, re-render the rejection form
         pending_request = self._load_for_scope(request_type, pk, require_pending=True)
-        return render(request, "pending_requests/reject_request.html", {"form": form, "request": pending_request, "request_type": request_type})
+        return render(request, "pending_requests/reject_request.html", {"form": form, "pending_request": pending_request, "request_type": request_type})
 
 class EditRequestView(StaffRequiredMixin, View):
     def _load_and_check(self, request, request_type, pk, *, require_pending=True):
@@ -561,7 +561,7 @@ class EditRequestView(StaffRequiredMixin, View):
             form = PendingMileageReportForm(instance=pending_request)
         else:
             form = PendingMaintenanceReportForm(instance=pending_request)
-        return render(request, "pending_requests/edit_request.html", {"form": form, "request": pending_request, "request_type": request_type})
+        return render(request, "pending_requests/edit_request.html", {"form": form, "pending_request": pending_request, "request_type": request_type})
 
     def post(self, request, request_type, pk):
         pending_request, forbidden = self._load_and_check(request, request_type, pk)
@@ -584,7 +584,7 @@ class EditRequestView(StaffRequiredMixin, View):
             messages.success(request, "تم حفظ التعديلات.")
             return redirect(reverse("pending_requests:request_detail", args=[request_type, pk]))
         
-        return render(request, "pending_requests/edit_request.html", {"form": form, "request": pending_request, "request_type": request_type})
+        return render(request, "pending_requests/edit_request.html", {"form": form, "pending_request": pending_request, "request_type": request_type})
 
 class DeleteRequestView(StaffRequiredMixin, View):
     def post(self, request, request_type, pk):
