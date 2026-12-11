@@ -9,6 +9,7 @@ from ..forms import (
     CarAccidentForm,
 )
 from ..services import record_accident
+from django.utils.translation import gettext_lazy as _
 
 
 class CarAccidentCreateView(ManagerRequiredMixin, FormView):
@@ -44,7 +45,7 @@ class CarAccidentCreateView(ManagerRequiredMixin, FormView):
         except Exception as e:
             form.add_error(None, str(e))
             return self.form_invalid(form)
-        messages.success(self.request, "Accident added successfully.")
+        messages.success(self.request, _("Accident added successfully."))
         return redirect("fleet:car_detail", pk=self.car.pk)
 
 
@@ -126,7 +127,7 @@ class CarAccidentUpdateView(ManagerRequiredMixin, FormView):
                 continue
             CarEventImage.objects.create(event=self.event, image=uploaded, caption="")
 
-        messages.success(self.request, "Accident updated successfully.")
+        messages.success(self.request, _("Accident updated successfully."))
         return redirect("fleet:car_detail", pk=self.car.pk)
 
 
@@ -135,5 +136,5 @@ class CarAccidentDeleteView(ManagerRequiredMixin, View):
         car = get_object_or_404(Car, pk=kwargs["car_pk"])
         event = get_object_or_404(CarEvent, pk=kwargs["event_pk"], car=car, event_type="accident")
         event.delete()
-        messages.success(request, "Accident deleted successfully.")
+        messages.success(request, _("Accident deleted successfully."))
         return redirect("fleet:car_detail", pk=car.pk)

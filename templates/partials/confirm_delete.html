@@ -1,0 +1,19 @@
+{% load i18n %}{# Delete confirmation body. Expects: title, message, cancel_url; optional: confirm_label. #}
+<div class="mx-auto flex max-w-lg flex-col gap-5">
+  <form method="post" class="cf-card flex flex-col gap-4 p-6">
+    {% csrf_token %}
+    <div class="flex items-start gap-3">
+      <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-700">
+        <svg aria-hidden="true" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+      </span>
+      <div class="flex flex-col gap-1">
+        <h1 class="text-xl font-bold">{{ title }}</h1>
+        <p class="text-[15px] text-slate-700">{{ message }}</p>
+      </div>
+    </div>
+    <div class="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+      <a href="{{ cancel_url }}" class="cf-btn cf-btn-secondary">{% translate "Cancel" %}</a>
+      <button type="submit" class="cf-btn cf-btn-danger">{{ confirm_label|default:_("Delete") }}</button>
+    </div>
+  </form>
+</div>

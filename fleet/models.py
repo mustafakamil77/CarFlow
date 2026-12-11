@@ -424,6 +424,11 @@ class CarEventImage(models.Model):
 
     created_at = models.DateTimeField(auto_now_add=True)
 
+    @property
+    def caption_label(self):
+        """Photo positions are stored as keys ("front"); show them translated."""
+        return dict(CarImage.POSITION_CHOICES).get(self.caption, self.caption)
+
 
 class CarEventAttachment(models.Model):
     event = models.ForeignKey(

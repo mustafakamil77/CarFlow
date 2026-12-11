@@ -1,5 +1,6 @@
 
 from django.db import models
+from django.utils.translation import gettext
 from django.conf import settings
 
 
@@ -58,9 +59,9 @@ class Employee(models.Model):
 
     def __str__(self):
         if self.user:
-            return str(self.user)
+            return self.user.get_full_name() or self.user.get_username()
         full_name = f"{self.first_name} {self.last_name}".strip()
-        return full_name if full_name else "Unnamed Employee"
+        return full_name if full_name else gettext("Unnamed employee")
 
 
 class EmployeeLicense(models.Model):

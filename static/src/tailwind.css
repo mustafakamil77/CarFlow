@@ -30,6 +30,30 @@
 
 @layer components {
   .tap-target { min-width: 44px; min-height: 44px; }
+
+  /* Shared building blocks for redesigned pages. */
+  .cf-card { @apply rounded-[14px] border border-slate-200 bg-white; }
+  .cf-btn { @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60; }
+  .cf-btn-primary { @apply bg-accent text-white hover:bg-accent-700; }
+  .cf-btn-secondary { @apply border border-slate-300 bg-white text-slate-800 hover:bg-slate-50; }
+  .cf-btn-danger { @apply bg-red-600 text-white hover:bg-red-700; }
+  .cf-btn-danger-outline { @apply border border-red-200 bg-white text-red-700 hover:bg-red-50; }
+  .cf-input { @apply block min-h-[44px] w-full rounded-[10px] border-slate-300 text-[15px] text-slate-900 focus:border-accent focus:ring-accent; }
+  .cf-input[aria-invalid="true"] { @apply border-red-400; }
+  .cf-file { @apply block w-full text-sm text-slate-700 file:me-3 file:rounded-lg file:border-0 file:bg-accent-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-accent hover:file:bg-accent-100; }
+  .cf-check { @apply h-4 w-4 rounded border-slate-300 text-accent focus:ring-accent; }
+  .cf-label { @apply text-sm font-medium text-slate-700; }
+  .cf-link { @apply font-medium text-accent hover:underline; }
+  .cf-badge { @apply inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13px] font-semibold; }
+  .cf-table { @apply w-full text-sm; }
+  .cf-table th { @apply whitespace-nowrap border-b border-slate-200 px-3 py-2.5 text-start font-medium text-slate-600; }
+  .cf-table td { @apply border-b border-slate-100 px-3 py-3 align-middle; }
+  .cf-table tbody tr:last-child td { @apply border-b-0; }
+  .cf-tab { @apply -mb-px inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 border-transparent px-3 text-sm font-medium text-slate-600 hover:text-slate-900; }
+  .cf-tab[aria-selected="true"] { @apply border-accent font-semibold text-accent; }
+  .cf-dl { @apply grid gap-x-6 gap-y-3 sm:grid-cols-2; }
+  .cf-dl dt { @apply text-[13px] text-slate-500; }
+  .cf-dl dd { @apply text-[15px] font-medium text-slate-900; }
   .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 
   /* Sidebar: a fixed column on wide screens, a drawer from the start edge on phones. */

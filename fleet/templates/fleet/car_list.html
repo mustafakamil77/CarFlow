@@ -1,261 +1,123 @@
 {% extends "base.html" %}
+{% load static i18n %}
 {% block content %}
-<div class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 custom-scrollbar">
-  <section class="bg-transparent mb-6">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div>
-        <h1 class="text-xl sm:text-2xl font-semibold text-gray-900">المركبات</h1>
-        <p class="mt-1 text-sm text-gray-600">
-          عدد النتائج:
-          <span id="car-results-count" class="font-semibold text-gray-900">{{ filtered_count|default:paginator.count|default:0 }}</span>
-        </p>
-      </div>
-      <a href="{% url 'fleet:car_create' %}" class="tap-target text-white bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 focus:outline-none shadow-sm flex-shrink-0 inline-flex items-center justify-center">إضافة مركبة</a>
+<div class="mx-auto flex max-w-7xl flex-col gap-5">
+  <header class="flex flex-wrap items-end justify-between gap-3">
+    <div class="flex flex-col gap-1">
+      <h1 class="text-2xl font-bold">{% translate "Vehicles" %}</h1>
+      <p class="text-sm text-slate-600">{% translate "Results:" %} <span id="car-results-count" class="font-semibold text-slate-900">{{ filtered_count|default:paginator.count|default:0 }}</span></p>
     </div>
-  </section>
+    <div class="flex flex-wrap gap-2">
+      <a href="{% url 'fleet:car_create' %}" class="cf-btn cf-btn-primary">
+        <svg aria-hidden="true" class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>{% translate "Add vehicle" %}</a>
+    </div>
+  </header>
 
-  <section class="mb-6">
-    <form id="car-filters-form" method="get" class="bg-white rounded-lg shadow border border-gray-200 p-4 space-y-4">
-      <div class="flex flex-col lg:flex-row lg:items-end gap-3">
-        <div class="flex-1 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-          <div class="space-y-1">
-            <label class="text-xs font-medium text-gray-500" for="q">بحث</label>
-            <input id="q" class="block w-full p-2.5 text-sm text-gray-900 border border-gray-300 rounded-lg bg-white focus:ring-blue-500 focus:border-blue-500 shadow-sm" name="q" value="{{ request.GET.q|default:'' }}" placeholder="بحث برقم اللوحة أو النوع أو الماركة..." type="text">
-          </div>
-          <div class="space-y-1">
-            <label class="text-xs font-medium text-gray-500" for="sort-filter">ترتيب</label>
-            <select class="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 shadow-sm" id="sort-filter" name="sort">
-              <option value="-created_at" {% if request.GET.sort == '-created_at' or not request.GET.sort %}selected{% endif %}>الأحدث</option>
-              <option value="plate_number" {% if request.GET.sort == 'plate_number' %}selected{% endif %}>اللوحة</option>
-              <option value="brand" {% if request.GET.sort == 'brand' %}selected{% endif %}>الماركة</option>
-              <option value="vehicle_type" {% if request.GET.sort == 'vehicle_type' %}selected{% endif %}>نوع المركبة</option>
-              <option value="year" {% if request.GET.sort == 'year' %}selected{% endif %}>السنة</option>
-              <option value="-year" {% if request.GET.sort == '-year' %}selected{% endif %}>السنة (الأحدث أولاً)</option>
-            </select>
-          </div>
-          <div class="flex items-end gap-2">
-            <button type="button" id="clear-filters" class="w-full text-gray-700 bg-gray-100 hover:bg-gray-200 focus:ring-4 focus:ring-gray-300 font-medium rounded-lg text-sm px-4 py-2.5 focus:outline-none shadow-sm border border-gray-300">مسح الكل</button>
-            <button type="submit" class="w-full text-white bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-4 py-2.5 focus:outline-none shadow-sm">تطبيق</button>
-          </div>
-        </div>
+  <form id="car-filters" method="get" class="cf-card flex flex-col gap-4 p-4" data-live-filter data-results="#car-results" data-count="#car-results-count">
+    <div class="grid gap-3 md:grid-cols-[1fr_14rem_auto] md:items-end">
+      <div class="flex flex-col gap-1.5">
+        <label class="cf-label" for="q">{% translate "Search" %}</label>
+        <input id="q" name="q" type="search" value="{{ request.GET.q|default:'' }}" class="cf-input" placeholder="{% translate 'Plate, type or brand' %}">
       </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="cf-label" for="sort">{% translate "Sort by" %}</label>
+        <select id="sort" name="sort" class="cf-input">
+          <option value="-created_at"{% if request.GET.sort == '-created_at' or not request.GET.sort %} selected{% endif %}>{% translate "Newest" %}</option>
+          <option value="plate_number"{% if request.GET.sort == 'plate_number' %} selected{% endif %}>{% translate "Plate" %}</option>
+          <option value="brand"{% if request.GET.sort == 'brand' %} selected{% endif %}>{% translate "Brand" %}</option>
+          <option value="vehicle_type"{% if request.GET.sort == 'vehicle_type' %} selected{% endif %}>{% translate "Vehicle type" %}</option>
+          <option value="-year"{% if request.GET.sort == '-year' %} selected{% endif %}>{% translate "Year, newest first" %}</option>
+          <option value="year"{% if request.GET.sort == 'year' %} selected{% endif %}>{% translate "Year, oldest first" %}</option>
+        </select>
+      </div>
+      <div class="flex gap-2">
+        <button type="button" class="cf-btn cf-btn-secondary flex-1" data-filter-reset>{% translate "Clear" %}</button>
+        <button type="submit" class="cf-btn cf-btn-primary flex-1">{% translate "Apply" %}</button>
+      </div>
+    </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
-        <details class="rounded-lg border border-gray-200 bg-gray-50 p-3">
-          <summary class="cursor-pointer text-sm font-semibold text-gray-800">الحالة</summary>
-          <div class="mt-3 space-y-2">
-            <label class="flex items-center gap-2 text-sm text-gray-700">
-              <input type="checkbox" name="status" value="active" class="h-4 w-4" {% if 'active' in selected_statuses %}checked{% endif %}>
-              <span>Active (Available + Assigned)</span>
-            </label>
-            {% for value,label in status_options %}
-              <label class="flex items-center gap-2 text-sm text-gray-700">
-                <input type="checkbox" name="status" value="{{ value }}" class="h-4 w-4" {% if value in selected_statuses %}checked{% endif %}>
-                <span>{{ label }}</span>
-              </label>
+    <details class="group" {% if selected_statuses or selected_vehicle_types or selected_brands or selected_years or selected_regions or selected_departments or selected_missing or selected_features %}open{% endif %}>
+      <summary class="flex min-h-[44px] w-fit cursor-pointer list-none items-center gap-2 rounded-[10px] px-1 text-sm font-semibold text-slate-700 hover:text-slate-900">
+        <svg aria-hidden="true" class="h-4 w-4 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+        {% translate "More filters" %}
+      </summary>
+      <div class="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <fieldset class="rounded-xl border border-slate-200 p-3">
+          <legend class="px-1 text-sm font-semibold">{% translate "Status" %}</legend>
+          <div class="mt-1 flex flex-col">
+            <label class="flex min-h-[40px] items-center gap-2.5 text-sm"><input type="checkbox" name="status" value="active" class="cf-check"{% if 'active' in selected_statuses %} checked{% endif %}>{% translate "In service (available or assigned)" %}</label>
+            {% for value, label in status_options %}
+            <label class="flex min-h-[40px] items-center gap-2.5 text-sm"><input type="checkbox" name="status" value="{{ value }}" class="cf-check"{% if value in selected_statuses %} checked{% endif %}>{{ label }}</label>
             {% endfor %}
           </div>
-        </details>
-
-        <details class="rounded-lg border border-gray-200 bg-gray-50 p-3">
-          <summary class="cursor-pointer text-sm font-semibold text-gray-800">النوع</summary>
-          <div class="mt-3 space-y-2">
-            {% for value,label in vehicle_type_options %}
-              <label class="flex items-center gap-2 text-sm text-gray-700">
-                <input type="checkbox" name="vehicle_type" value="{{ value }}" class="h-4 w-4" {% if value in selected_vehicle_types %}checked{% endif %}>
-                <span>{{ label }}</span>
-              </label>
+        </fieldset>
+        <fieldset class="rounded-xl border border-slate-200 p-3">
+          <legend class="px-1 text-sm font-semibold">{% translate "Vehicle type" %}</legend>
+          <div class="mt-1 flex flex-col">
+            {% for value, label in vehicle_type_options %}
+            <label class="flex min-h-[40px] items-center gap-2.5 text-sm"><input type="checkbox" name="vehicle_type" value="{{ value }}" class="cf-check"{% if value in selected_vehicle_types %} checked{% endif %}>{{ label }}</label>
             {% endfor %}
           </div>
-        </details>
-
-        <details class="rounded-lg border border-gray-200 bg-gray-50 p-3">
-          <summary class="cursor-pointer text-sm font-semibold text-gray-800">الماركة</summary>
-          <div class="mt-3 space-y-2 max-h-52 overflow-auto pr-1">
+        </fieldset>
+        <fieldset class="rounded-xl border border-slate-200 p-3">
+          <legend class="px-1 text-sm font-semibold">{% translate "Brand" %}</legend>
+          <div class="mt-1 flex max-h-52 flex-col overflow-auto">
             {% for b in brand_options %}
-              <label class="flex items-center gap-2 text-sm text-gray-700">
-                <input type="checkbox" name="brand" value="{{ b }}" class="h-4 w-4" {% if b in selected_brands %}checked{% endif %}>
-                <span>{{ b }}</span>
-              </label>
+            <label class="flex min-h-[40px] items-center gap-2.5 text-sm"><input type="checkbox" name="brand" value="{{ b }}" class="cf-check"{% if b in selected_brands %} checked{% endif %}>{{ b }}</label>
+            {% empty %}<p class="py-2 text-sm text-slate-500">—</p>
             {% endfor %}
           </div>
-        </details>
-
-        <details class="rounded-lg border border-gray-200 bg-gray-50 p-3">
-          <summary class="cursor-pointer text-sm font-semibold text-gray-800">السنة</summary>
-          <div class="mt-3 space-y-2 max-h-52 overflow-auto pr-1">
+        </fieldset>
+        <fieldset class="rounded-xl border border-slate-200 p-3">
+          <legend class="px-1 text-sm font-semibold">{% translate "Year" %}</legend>
+          <div class="mt-1 flex max-h-52 flex-col overflow-auto">
             {% for y in year_options %}
-              <label class="flex items-center gap-2 text-sm text-gray-700">
-                <input type="checkbox" name="year" value="{{ y }}" class="h-4 w-4" {% if y|stringformat:"s" in selected_years %}checked{% endif %}>
-                <span>{{ y }}</span>
-              </label>
+            <label class="flex min-h-[40px] items-center gap-2.5 text-sm"><input type="checkbox" name="year" value="{{ y }}" class="cf-check"{% if y|stringformat:"s" in selected_years %} checked{% endif %}>{{ y }}</label>
+            {% empty %}<p class="py-2 text-sm text-slate-500">—</p>
             {% endfor %}
           </div>
-        </details>
-
-        <details class="rounded-lg border border-gray-200 bg-gray-50 p-3">
-          <summary class="cursor-pointer text-sm font-semibold text-gray-800">المنطقة</summary>
-          <div class="mt-3 space-y-2 max-h-52 overflow-auto pr-1">
+        </fieldset>
+        <fieldset class="rounded-xl border border-slate-200 p-3">
+          <legend class="px-1 text-sm font-semibold">{% translate "Region" %}</legend>
+          <div class="mt-1 flex max-h-52 flex-col overflow-auto">
             {% for r in regions %}
-              <label class="flex items-center gap-2 text-sm text-gray-700">
-                <input type="checkbox" name="region" value="{{ r.pk }}" class="h-4 w-4" {% if r.pk|stringformat:"s" in selected_regions %}checked{% endif %}>
-                <span>{{ r.name }}</span>
-              </label>
+            <label class="flex min-h-[40px] items-center gap-2.5 text-sm"><input type="checkbox" name="region" value="{{ r.pk }}" class="cf-check"{% if r.pk|stringformat:"s" in selected_regions %} checked{% endif %}>{{ r.name }}</label>
+            {% empty %}<p class="py-2 text-sm text-slate-500">—</p>
             {% endfor %}
           </div>
-        </details>
-
-        <details class="rounded-lg border border-gray-200 bg-gray-50 p-3">
-          <summary class="cursor-pointer text-sm font-semibold text-gray-800">القسم</summary>
-          <div class="mt-3 space-y-2 max-h-52 overflow-auto pr-1">
+        </fieldset>
+        <fieldset class="rounded-xl border border-slate-200 p-3">
+          <legend class="px-1 text-sm font-semibold">{% translate "Department" %}</legend>
+          <div class="mt-1 flex max-h-52 flex-col overflow-auto">
             {% for d in departments %}
-              <label class="flex items-center gap-2 text-sm text-gray-700">
-                <input type="checkbox" name="department" value="{{ d.pk }}" class="h-4 w-4" {% if d.pk|stringformat:"s" in selected_departments %}checked{% endif %}>
-                <span>{{ d.name_ar|default:d.code }}</span>
-              </label>
+            <label class="flex min-h-[40px] items-center gap-2.5 text-sm"><input type="checkbox" name="department" value="{{ d.pk }}" class="cf-check"{% if d.pk|stringformat:"s" in selected_departments %} checked{% endif %}>{{ d.display_name }}</label>
+            {% empty %}<p class="py-2 text-sm text-slate-500">—</p>
             {% endfor %}
           </div>
-        </details>
-
-        <details class="rounded-lg border border-gray-200 bg-gray-50 p-3">
-          <summary class="cursor-pointer text-sm font-semibold text-gray-800">نواقص</summary>
-          <div class="mt-3 space-y-2">
-            <label class="flex items-center gap-2 text-sm text-gray-700">
-              <input type="checkbox" name="missing" value="no_driver" class="h-4 w-4" {% if 'no_driver' in selected_missing %}checked{% endif %}>
-              <span>بدون سائق</span>
-            </label>
-            <label class="flex items-center gap-2 text-sm text-gray-700">
-              <input type="checkbox" name="missing" value="no_region" class="h-4 w-4" {% if 'no_region' in selected_missing %}checked{% endif %}>
-              <span>بدون منطقة</span>
-            </label>
-            <label class="flex items-center gap-2 text-sm text-gray-700">
-              <input type="checkbox" name="missing" value="no_department" class="h-4 w-4" {% if 'no_department' in selected_missing %}checked{% endif %}>
-              <span>بدون قسم</span>
-            </label>
+        </fieldset>
+        <fieldset class="rounded-xl border border-slate-200 p-3">
+          <legend class="px-1 text-sm font-semibold">{% translate "Missing" %}</legend>
+          <div class="mt-1 flex flex-col">
+            <label class="flex min-h-[40px] items-center gap-2.5 text-sm"><input type="checkbox" name="missing" value="no_driver" class="cf-check"{% if 'no_driver' in selected_missing %} checked{% endif %}>{% translate "No driver" %}</label>
+            <label class="flex min-h-[40px] items-center gap-2.5 text-sm"><input type="checkbox" name="missing" value="no_region" class="cf-check"{% if 'no_region' in selected_missing %} checked{% endif %}>{% translate "No region" %}</label>
+            <label class="flex min-h-[40px] items-center gap-2.5 text-sm"><input type="checkbox" name="missing" value="no_department" class="cf-check"{% if 'no_department' in selected_missing %} checked{% endif %}>{% translate "No department" %}</label>
           </div>
-        </details>
-
-        <details class="rounded-lg border border-gray-200 bg-gray-50 p-3">
-          <summary class="cursor-pointer text-sm font-semibold text-gray-800">مميزات</summary>
-          <div class="mt-3 space-y-2">
-            <label class="flex items-center gap-2 text-sm text-gray-700">
-              <input type="checkbox" name="feature" value="has_images" class="h-4 w-4" {% if 'has_images' in selected_features %}checked{% endif %}>
-              <span>لديها صور</span>
-            </label>
-            <label class="flex items-center gap-2 text-sm text-gray-700">
-              <input type="checkbox" name="feature" value="qr_enabled" class="h-4 w-4" {% if 'qr_enabled' in selected_features %}checked{% endif %}>
-              <span>QR مفعل</span>
-            </label>
+        </fieldset>
+        <fieldset class="rounded-xl border border-slate-200 p-3">
+          <legend class="px-1 text-sm font-semibold">{% translate "Features" %}</legend>
+          <div class="mt-1 flex flex-col">
+            <label class="flex min-h-[40px] items-center gap-2.5 text-sm"><input type="checkbox" name="feature" value="has_images" class="cf-check"{% if 'has_images' in selected_features %} checked{% endif %}>{% translate "Has photos" %}</label>
+            <label class="flex min-h-[40px] items-center gap-2.5 text-sm"><input type="checkbox" name="feature" value="qr_enabled" class="cf-check"{% if 'qr_enabled' in selected_features %} checked{% endif %}>{% translate "QR enabled" %}</label>
           </div>
-        </details>
+        </fieldset>
       </div>
-    </form>
-  </section>
+    </details>
+  </form>
 
-  <div id="car-results" class="space-y-4">
+  <div id="car-results" class="flex flex-col gap-4" aria-live="polite">
     {% include "fleet/_car_list_results.html" %}
   </div>
 </div>
-
-<script>
-(() => {
-  const form = document.getElementById("car-filters-form");
-  const resultsEl = document.getElementById("car-results");
-  const countEl = document.getElementById("car-results-count");
-  const clearBtn = document.getElementById("clear-filters");
-  const qInput = document.getElementById("q");
-  if (!form || !resultsEl || !countEl) return;
-
-  let debounceId = null;
-  let abortController = null;
-
-  const buildParams = () => {
-    const fd = new FormData(form);
-    const params = new URLSearchParams();
-    for (const [k, v] of fd.entries()) {
-      if (v !== null && String(v).trim() !== "") params.append(k, v);
-    }
-    params.set("ajax", "1");
-    return params;
-  };
-
-  const applyToUrl = () => {
-    const fd = new FormData(form);
-    const params = new URLSearchParams();
-    for (const [k, v] of fd.entries()) {
-      if (v !== null && String(v).trim() !== "") params.append(k, v);
-    }
-    const newUrl = `${window.location.pathname}?${params.toString()}`;
-    window.history.replaceState({}, "", newUrl);
-  };
-
-  const fetchResults = async () => {
-    if (abortController) abortController.abort();
-    abortController = new AbortController();
-    const params = buildParams();
-    try {
-      const res = await fetch(`${window.location.pathname}?${params.toString()}`, {
-        headers: { "X-Requested-With": "XMLHttpRequest" },
-        signal: abortController.signal,
-      });
-      if (!res.ok) throw new Error("Request failed");
-      const data = await res.json();
-      resultsEl.innerHTML = data.html || "";
-      countEl.textContent = (data.count ?? 0).toString();
-      applyToUrl();
-    } catch (e) {
-      if (e.name === "AbortError") return;
-    }
-  };
-
-  const scheduleFetch = () => {
-    clearTimeout(debounceId);
-    debounceId = setTimeout(fetchResults, 250);
-  };
-
-  form.addEventListener("change", () => {
-    scheduleFetch();
-  });
-
-  form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    fetchResults();
-  });
-
-  if (qInput) {
-    qInput.addEventListener("input", () => {
-      scheduleFetch();
-    });
-  }
-
-  if (clearBtn) {
-    clearBtn.addEventListener("click", () => {
-      form.reset();
-      fetchResults();
-    });
-  }
-
-  document.addEventListener("click", (e) => {
-    const a = e.target.closest("#car-results a[href]");
-    if (!a) return;
-    const href = a.getAttribute("href") || "";
-    if (!href.startsWith("?")) return;
-    e.preventDefault();
-    const url = new URL(href, window.location.origin);
-    for (const [k, v] of url.searchParams.entries()) {
-      if (k === "page") {
-        const hidden = document.createElement("input");
-        hidden.type = "hidden";
-        hidden.name = "page";
-        hidden.value = v;
-        form.appendChild(hidden);
-      }
-    }
-    fetchResults().finally(() => {
-      const pageHidden = form.querySelector('input[type="hidden"][name="page"]');
-      if (pageHidden) pageHidden.remove();
-    });
-  });
-})();
-</script>
 {% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/live_filters.js' %}" defer></script>{% endblock %}

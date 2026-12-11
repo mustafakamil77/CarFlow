@@ -1,78 +1,50 @@
-<section class="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
-  <div class="table-scroll">
-    <table class="w-full text-sm text-left text-gray-500">
-      <thead class="text-xs text-gray-500 font-bold bg-gray-50/50 uppercase border-b border-gray-100">
-        <tr>
-          <th class="px-6 py-4" scope="col">Branch ID</th>
-          <th class="px-6 py-4" scope="col">Name</th>
-          <th class="px-6 py-4" scope="col">Manager</th>
-          <th class="px-6 py-4" scope="col">Region</th>
-          <th class="px-6 py-4" scope="col">Department</th>
-          <th class="px-6 py-4" scope="col">Start Date</th>
-          <th class="px-6 py-4" scope="col">Maintenance</th>
-          <th class="px-6 py-4" scope="col">QR</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for branch in branches %}
-        <tr class="bg-white border-b hover:bg-gray-50 transition-colors">
-          <td class="px-6 py-4 font-medium text-gray-900">
-            <a href="{% url 'fleet:branch_detail' branch.pk %}" class="text-blue-600">B-{{ branch.pk }}</a>
-          </td>
-          <td class="px-6 py-4 text-gray-900">
-            <div class="font-medium">{{ branch.name }}</div>
-            {% if branch.legal_name %}
-              <div class="text-xs text-gray-500">{{ branch.legal_name }}</div>
-            {% endif %}
-          </td>
-          <td class="px-6 py-4 text-gray-900">
-            {% if branch.manager %}
-              {% if branch.manager.user %}
-                {{ branch.manager.user.get_full_name|default:branch.manager.user.username }}
-              {% else %}
-                {{ branch.manager.first_name }} {{ branch.manager.last_name }}
-              {% endif %}
-            {% else %}
-              -
-            {% endif %}
-          </td>
-          <td class="px-6 py-4 text-gray-900">{{ branch.region|default:"-" }}</td>
-          <td class="px-6 py-4 text-gray-900">{{ branch.department|default:"-" }}</td>
-          <td class="px-6 py-4 text-gray-900">{{ branch.start_date|default:"-" }}</td>
-          <td class="px-6 py-4 text-gray-900">{{ branch.maintenance_count|default:0 }}</td>
-          <td class="px-6 py-4">
-            {% if branch.qr_enabled %}
-              <span class="bg-green-100 text-green-800 text-xs font-medium px-2.5 py-0.5 rounded-full inline-flex items-center w-fit gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-green-600"></span> Enabled</span>
-            {% else %}
-              <span class="bg-gray-100 text-gray-800 text-xs font-medium px-2.5 py-0.5 rounded-full inline-flex items-center w-fit gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-gray-600"></span> Disabled</span>
-            {% endif %}
-          </td>
-        </tr>
-        {% empty %}
-        <tr>
-          <td class="px-6 py-10 text-center text-gray-600" colspan="8">
-            لا توجد نتائج مطابقة للفلاتر المحددة.
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</section>
-
-{% if is_paginated %}
-<div class="mt-4 flex items-center justify-between gap-3 flex-wrap">
-  <div class="text-sm text-gray-600">
-    Page {{ page_obj.number }} of {{ paginator.num_pages }}
-  </div>
-  <div class="flex items-center gap-2">
-    {% if page_obj.has_previous %}
-      <a data-page-link="1" class="px-3 py-2 border rounded bg-white hover:bg-gray-50" href="?{% if qs_without_page %}{{ qs_without_page }}&{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
-    {% endif %}
-    {% if page_obj.has_next %}
-      <a data-page-link="1" class="px-3 py-2 border rounded bg-white hover:bg-gray-50" href="?{% if qs_without_page %}{{ qs_without_page }}&{% endif %}page={{ page_obj.next_page_number }}">Next</a>
-    {% endif %}
-  </div>
+{% load i18n %}
+{% if branches %}
+<ul class="flex flex-col gap-3 md:hidden">
+  {% for branch in branches %}
+  <li>
+    <a href="{% url 'fleet:branch_detail' branch.pk %}" class="cf-card flex flex-col gap-1 p-4 hover:border-slate-300">
+      <span class="flex items-center justify-between gap-2">
+        <span class="truncate text-[15px] font-semibold">{{ branch.name }}</span>
+        {% if branch.qr_enabled %}<span class="cf-badge bg-green-100 text-green-900">QR</span>{% endif %}
+      </span>
+      <span class="truncate text-[13px] text-slate-600">{{ branch.region|default:"—" }} · {{ branch.department|default:"—" }}</span>
+      <span class="truncate text-[13px] text-slate-600">{% translate "Manager:" %} {{ branch.manager|default:"—" }}</span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+<div class="cf-card hidden overflow-x-auto md:block">
+  <table class="cf-table min-w-[820px]">
+    <thead><tr>
+      <th scope="col">{% translate "Branch" %}</th>
+      <th scope="col">{% translate "Manager" %}</th>
+      <th scope="col">{% translate "Region" %}</th>
+      <th scope="col">{% translate "Department" %}</th>
+      <th scope="col">{% translate "Opening date" %}</th>
+      <th scope="col">{% translate "Maintenance" %}</th>
+      <th scope="col">QR</th>
+    </tr></thead>
+    <tbody>
+      {% for branch in branches %}
+      <tr class="hover:bg-slate-50">
+        <td><a href="{% url 'fleet:branch_detail' branch.pk %}" class="cf-link">{{ branch.name }}</a>{% if branch.legal_name %}<div class="text-xs text-slate-500">{{ branch.legal_name }}</div>{% endif %}</td>
+        <td>{{ branch.manager|default:"—" }}</td>
+        <td>{{ branch.region|default:"—" }}</td>
+        <td>{{ branch.department|default:"—" }}</td>
+        <td class="whitespace-nowrap">{{ branch.start_date|date:"Y-m-d"|default:"—" }}</td>
+        <td>{{ branch.maintenance_count|default:0 }}</td>
+        <td>{% if branch.qr_enabled %}<span class="cf-badge bg-green-100 text-green-900">{% translate "Enabled" %}</span>{% else %}<span class="cf-badge bg-slate-100 text-slate-700">{% translate "Disabled" %}</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="cf-card flex flex-col items-center gap-2 px-4 py-12 text-center">
+  {% include "partials/nav_icon.html" with icon="building" cls="h-8 w-8 text-slate-400" %}
+  <p class="font-semibold">{% translate "No branches match these filters." %}</p>
+  <p class="text-sm text-slate-600">{% translate "Try clearing some filters." %}</p>
 </div>
 {% endif %}
-
+{% include "partials/pagination.html" %}

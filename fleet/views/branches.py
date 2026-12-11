@@ -13,6 +13,7 @@ from ..forms import (
 )
 from django.urls import reverse_lazy
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 
 class BranchListView(LoginRequiredMixin, ListView):
@@ -123,7 +124,7 @@ class BranchCreateView(ManagerRequiredMixin, CreateView):
 
     def form_valid(self, form):
         response = super().form_valid(form)
-        messages.success(self.request, "Branch created successfully.")
+        messages.success(self.request, _("Branch created successfully."))
         return response
 
     def get_success_url(self):
@@ -137,7 +138,7 @@ class BranchUpdateView(ManagerRequiredMixin, UpdateView):
 
     def form_valid(self, form):
         response = super().form_valid(form)
-        messages.success(self.request, "Branch updated successfully.")
+        messages.success(self.request, _("Branch updated successfully."))
         return response
 
     def get_success_url(self):
@@ -154,7 +155,7 @@ class BranchDeleteView(ManagerRequiredMixin, TemplateView):
     def post(self, request, *args, **kwargs):
         self.branch.is_active = False
         self.branch.save(update_fields=["is_active"])
-        messages.success(request, "Branch deleted (soft) successfully.")
+        messages.success(request, _("Branch deleted (soft) successfully."))
         return redirect("fleet:branch_list")
 
 
@@ -176,7 +177,7 @@ class BranchDocumentCreateView(ManagerRequiredMixin, FormView):
         instance = form.save(commit=False)
         instance.branch = self.branch
         instance.save()
-        messages.success(self.request, "Branch document added successfully.")
+        messages.success(self.request, _("Branch document added successfully."))
         return redirect("fleet:branch_detail", pk=self.branch.pk)
 
 
@@ -217,7 +218,7 @@ class BranchDocumentUpdateView(ManagerRequiredMixin, FormView):
 
     def form_valid(self, form):
         form.save()
-        messages.success(self.request, "Branch document updated successfully.")
+        messages.success(self.request, _("Branch document updated successfully."))
         return redirect("fleet:branch_detail", pk=self.branch.pk)
 
 
@@ -226,5 +227,5 @@ class BranchDocumentDeleteView(ManagerRequiredMixin, View):
         branch = get_object_or_404(Branch, pk=kwargs["branch_pk"])
         document = get_object_or_404(BranchDocument, pk=kwargs["doc_pk"], branch=branch)
         document.delete()
-        messages.success(request, "Branch document deleted successfully.")
+        messages.success(request, _("Branch document deleted successfully."))
         return redirect("fleet:branch_detail", pk=branch.pk)

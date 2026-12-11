@@ -1,0 +1,6 @@
+{% load i18n %}{# Errors that belong to the whole form, plus a summary when fields have errors. #}
+{% if form.non_field_errors or form.errors %}
+<div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+  {% for error in form.non_field_errors %}<p>{{ error }}</p>{% empty %}<p>{% translate "Please correct the errors below." %}</p>{% endfor %}
+</div>
+{% endif %}

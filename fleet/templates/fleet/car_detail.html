@@ -1,417 +1,321 @@
 {% extends "base.html" %}
-{% load humanize %}
+{% load static i18n humanize %}
+{% block title %}{{ object.plate_number }} · CarFlow{% endblock %}
 {% block content %}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <h1 class="text-2xl break-words">{{ object.plate_number }} {{ object.brand }} {{ object.vehicle_type }}</h1>
-      <div class="flex flex-wrap items-center justify-start sm:justify-end gap-2">
+<div class="mx-auto flex max-w-6xl flex-col gap-5">
+  <nav aria-label="{% translate 'Breadcrumb' %}" class="text-sm text-slate-600"><a href="{% url 'fleet:car_list' %}" class="cf-link">{% translate "Vehicles" %}</a> <span aria-hidden="true">/</span> <span>{{ object.plate_number }}</span></nav>
+
+  <section class="cf-card flex flex-col gap-4 p-5">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="flex flex-col gap-1.5">
+        <div class="flex flex-wrap items-center gap-3">
+          <h1 class="text-2xl font-bold">{{ object.plate_number }}</h1>
+          {% include "fleet/_car_status_badge.html" with car=object %}
+        </div>
+        <p class="text-[15px] text-slate-600">{{ object.brand }} · {{ object.get_vehicle_type_display }} · {{ object.year }}</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
         {% if current_assignment %}
-        <a href="{% url 'fleet:car_return' object.pk %}" class="tap-target inline-flex items-center justify-center px-3 py-2 bg-green-600 text-white rounded">Return</a>
+        <a href="{% url 'fleet:car_return' object.pk %}" class="cf-btn cf-btn-primary">{% translate "Return vehicle" %}</a>
         {% else %}
-        <a href="{% url 'fleet:car_handover' object.pk %}" class="tap-target inline-flex items-center justify-center px-3 py-2 bg-blue-600 text-white rounded">Handover</a>
+        <a href="{% url 'fleet:car_handover' object.pk %}" class="cf-btn cf-btn-primary">{% translate "Hand over" %}</a>
         {% endif %}
-        <a href="{% url 'fleet:car_edit' object.pk %}" class="tap-target inline-flex items-center justify-center px-3 py-2 bg-indigo-600 text-white rounded">Edit</a>
-        <a href="{% url 'fleet:car_delete' object.pk %}" class="tap-target inline-flex items-center justify-center px-3 py-2 bg-red-600 text-white rounded">Delete</a>
+        <a href="{% url 'fleet:car_edit' object.pk %}" class="cf-btn cf-btn-secondary">{% translate "Edit" %}</a>
+        <a href="{% url 'fleet:car_delete' object.pk %}" class="cf-btn cf-btn-danger-outline">{% translate "Delete" %}</a>
       </div>
     </div>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
-      <section class="p-4 bg-white rounded shadow">
-        <h2 class="text-lg font-semibold mb-3">Identification</h2>
-        <p><span class="font-medium">Plate:</span> {{ object.plate_number }}</p>
-        <p><span class="font-medium">VIN:</span> {{ object.vin|default:'-' }}</p>
-        <p><span class="font-medium">Mileage:</span> {{ object.current_mileage|default:0|intcomma}}</p>
-      </section>
-      <section class="p-4 bg-white rounded shadow">
-        <h2 class="text-lg font-semibold mb-3">Make & Vehicle Type</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
-            <dl class="space-y-3 text-sm">
-              <div class="flex items-center justify-between gap-3">
-                <dt class="text-gray-500">Brand</dt>
-                <dd class="font-medium text-gray-900">{{ object.brand }}</dd>
-              </div>
-              <div class="flex items-center justify-between gap-3">
-                <dt class="text-gray-500">Vehicle Type</dt>
-                <dd class="font-medium text-gray-900">{{ object.get_vehicle_type_display|default:object.vehicle_type }}</dd>
-              </div>
-              <div class="flex items-center justify-between gap-3">
-                <dt class="text-gray-500">Year</dt>
-                <dd class="font-medium text-gray-900">{{ object.year }}</dd>
-              </div>
-            </dl>
-          </div>
 
-          <div class="rounded-lg border border-gray-100 bg-gray-50 p-4">
-            <div class="flex items-center justify-between gap-3">
-              <div class="text-sm font-semibold text-gray-900">Car QR</div>
-              {% if object.qr_enabled %}
-                <span class="inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">Enabled</span>
-              {% else %}
-                <span class="inline-flex items-center rounded-full bg-gray-200 px-2 py-0.5 text-xs font-medium text-gray-700">Disabled</span>
-              {% endif %}
-            </div>
+    <div class="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
+      {% if current_assignment %}{% with driver=current_assignment.driver %}
+      <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-700 font-semibold text-white">{{ driver|stringformat:"s"|slice:":1" }}</span>
+      <span class="flex min-w-0 flex-1 flex-col">
+        <span class="truncate font-semibold">{{ driver }}</span>
+        <span class="text-[13px] text-slate-600">{% blocktranslate with date=current_assignment.start_date|date:"j F Y" %}Assigned since {{ date }}{% endblocktranslate %}</span>
+      </span>
+      {% if driver.phone %}
+      <a href="tel:{{ driver.phone }}" class="tap-target inline-flex items-center justify-center rounded-[10px] border border-slate-300 bg-white text-accent hover:bg-slate-50" aria-label="{% blocktranslate %}Call {{ driver }}{% endblocktranslate %}">
+        <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>
+      </a>
+      {% endif %}
+      {% endwith %}{% else %}
+      <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-200 text-slate-500">{% include "partials/nav_icon.html" with icon="user" %}</span>
+      <span class="text-sm text-slate-600">{% translate "No driver assigned." %}</span>
+      {% endif %}
+    </div>
+  </section>
 
-            <div class="mt-3">
-              {% if object.qr_enabled and object.qr_code_image %}
-                <div class="flex flex-col items-center gap-3">
-                  <a href="{{ object.qr_code_image.url }}" class="block" target="_blank" rel="noopener">
-                    <img src="{{ object.qr_code_image.url }}" alt="Car QR Code" class="w-40 h-40 rounded-lg border bg-white p-3 shadow-sm hover:shadow transition-shadow">
-                  </a>
-                  {% with qr_url=object.get_qr_url %}
-                    {% if qr_url %}
-                      <a href="{{ qr_url }}" class="w-full rounded-md border bg-white px-3 py-2 text-xs text-blue-600 hover:bg-blue-50 break-all" target="_blank" rel="noopener">
-                        {{ qr_url }}
-                      </a>
-                    {% else %}
-                      <div class="w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-xs text-gray-500">QR URL not available</div>
-                    {% endif %}
-                  {% endwith %}
-                </div>
-              {% elif object.qr_enabled %}
-                <div class="rounded-md border border-gray-200 bg-white px-3 py-2 text-sm text-gray-600">QR غير متوفر حالياً</div>
-              {% else %}
-                <div class="rounded-md border border-gray-200 bg-white px-3 py-2 text-sm text-gray-600">QR معطل لهذه السيارة</div>
-              {% endif %}
-            </div>
-          </div>
-        </div>
-      </section>
-      <section class="p-4 bg-white rounded shadow">
-        <h2 class="text-lg font-semibold mb-3">Status & Region</h2>
-        <p><span class="font-medium">Status:</span> {{ object.status }}</p>
-        <p><span class="font-medium">Region:</span> {{ object.region|default:'-' }}</p>
-        <p><span class="font-medium">Department:</span> {{ object.department|default:'-' }}</p>
-      </section>
-      <section class="p-4 bg-white rounded shadow">
-        <h2 class="text-lg font-semibold mb-3">Notes</h2>
-        <p class="whitespace-pre-line">{{ object.notes|default:'-' }}</p>
-      </section>
+  <div data-tabs class="flex flex-col gap-4">
+    <div role="tablist" aria-label="{% translate 'Vehicle sections' %}" class="hidden gap-1 overflow-x-auto border-b border-slate-200 [.is-ready_&]:flex">
+      <button type="button" role="tab" id="tab-overview" aria-controls="panel-overview" class="cf-tab">{% translate "Overview" %}</button>
+      <button type="button" role="tab" id="tab-documents" aria-controls="panel-documents" class="cf-tab">{% translate "Documents" %} <span class="text-slate-400">{{ documents|length }}</span></button>
+      <button type="button" role="tab" id="tab-maintenance" aria-controls="panel-maintenance" class="cf-tab">{% translate "Maintenance" %} <span class="text-slate-400">{{ maintenance_count }}</span></button>
+      <button type="button" role="tab" id="tab-costs" aria-controls="panel-costs" class="cf-tab">{% translate "Costs" %}</button>
+      <button type="button" role="tab" id="tab-accidents" aria-controls="panel-accidents" class="cf-tab">{% translate "Accidents" %} <span class="text-slate-400">{{ accidents_count }}</span></button>
+      <button type="button" role="tab" id="tab-handovers" aria-controls="panel-handovers" class="cf-tab">{% translate "Handovers" %}</button>
     </div>
 
-    <section class="p-4 bg-white rounded shadow mt-6">
-      <h2 class="text-lg font-semibold mb-3">Current Driver</h2>
-      {% if current_assignment %}
-      <div class="text-sm text-gray-700">
-        <div>
-          <span class="font-medium">Driver:</span> 
-          {% if current_assignment.driver.user %}
-            {{ current_assignment.driver.user.get_full_name|default:current_assignment.driver.user.username }}
-          {% else %}
-            {{ current_assignment.driver.first_name }} {{ current_assignment.driver.last_name }}
-          {% endif %}
+    {# Overview #}
+    <section id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" class="grid gap-4 lg:grid-cols-3">
+      <div class="cf-card flex flex-col gap-4 p-5 lg:col-span-2">
+        <h2 class="text-[17px] font-semibold">{% translate "Details" %}</h2>
+        <dl class="cf-dl">
+          <div><dt>{% translate "Odometer" %}</dt><dd>{% blocktranslate with km=object.current_mileage|default:0|intcomma %}{{ km }} km{% endblocktranslate %}</dd></div>
+          <div><dt>{% translate "VIN" %}</dt><dd dir="ltr" class="text-start">{{ object.vin|default:"—" }}</dd></div>
+          <div><dt>{% translate "Region" %}</dt><dd>{{ object.region|default:"—" }}</dd></div>
+          <div><dt>{% translate "Department" %}</dt><dd>{{ object.department|default:"—" }}</dd></div>
+          <div><dt>{% translate "Brand" %}</dt><dd>{{ object.brand }}</dd></div>
+          <div><dt>{% translate "Vehicle type" %}</dt><dd>{{ object.get_vehicle_type_display }}</dd></div>
+        </dl>
+        {% if object.notes %}
+        <div class="flex flex-col gap-1 border-t border-slate-100 pt-4">
+          <h3 class="text-sm font-semibold">{% translate "Notes" %}</h3>
+          <p class="whitespace-pre-line text-[15px] text-slate-700">{{ object.notes }}</p>
         </div>
-        <div><span class="font-medium">Start:</span> {{ current_assignment.start_date|date:"Y-m-d H:i" }}</div>
-        <div><span class="font-medium">Odometer:</span> {{ current_assignment.start_odometer|intcomma}}</div>
+        {% endif %}
+        {% if last_handover_event %}
+        <div class="flex flex-col gap-1 border-t border-slate-100 pt-4">
+          <h3 class="text-sm font-semibold">{% translate "Last handover" %}</h3>
+          <p class="text-[15px] text-slate-700">{{ last_handover_event.created_at|date:"j F Y H:i" }}{% if last_handover_event.odometer != None %} · {% blocktranslate with km=last_handover_event.odometer|intcomma %}{{ km }} km{% endblocktranslate %}{% endif %}</p>
+          {% if last_handover_event.notes %}<p class="whitespace-pre-line text-sm text-slate-600">{{ last_handover_event.notes }}</p>{% endif %}
+        </div>
+        {% endif %}
       </div>
-      {% else %}
-      <div class="text-sm text-gray-600">No current driver</div>
-      {% endif %}
-    </section>
 
-    <section class="p-4 bg-white rounded shadow mt-6">
-      <h2 class="text-lg font-semibold mb-3">Last Handover</h2>
-      {% if last_handover_event %}
-      <div class="text-sm text-gray-700">
-        <div><span class="font-medium">Date:</span> {{ last_handover_event.created_at|date:"Y-m-d H:i" }}</div>
-        <div><span class="font-medium">Odometer:</span> {{ last_handover_event.odometer|intcomma}}</div>
-        <div class="mt-2"><span class="font-medium">Notes:</span> <span class="whitespace-pre-line">{{ last_handover_event.notes|default:"-" }}</span></div>
+      <div class="cf-card flex flex-col gap-3 p-5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-[17px] font-semibold">{% translate "Vehicle QR" %}</h2>
+          {% if object.qr_enabled %}<span class="cf-badge bg-green-100 text-green-900">{% translate "Enabled" %}</span>{% else %}<span class="cf-badge bg-slate-100 text-slate-700">{% translate "Disabled" %}</span>{% endif %}
+        </div>
+        {% if object.qr_enabled and object.qr_code_image %}
+        <a href="{{ object.qr_code_image.url }}" target="_blank" rel="noopener" class="mx-auto block">
+          <img src="{{ object.qr_code_image.url }}" alt="{% blocktranslate with plate=object.plate_number %}QR code for {{ plate }}{% endblocktranslate %}" class="h-40 w-40 rounded-lg border border-slate-200 bg-white p-2">
+        </a>
+        {% with qr_url=object.get_qr_url %}{% if qr_url %}
+        <a href="{{ qr_url }}" target="_blank" rel="noopener" dir="ltr" class="break-all rounded-lg bg-slate-50 px-3 py-2 text-xs text-accent hover:underline">{{ qr_url }}</a>
+        {% endif %}{% endwith %}
+        {% elif object.qr_enabled %}
+        <p class="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">{% translate "The QR code is not ready yet." %}</p>
+        {% else %}
+        <p class="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">{% translate "QR reports are turned off for this vehicle." %}</p>
+        {% endif %}
       </div>
-      {% else %}
-      <div class="text-sm text-gray-600">No handover events</div>
-      {% endif %}
-    </section>
 
-    <hr class="my-6">
-    <section class="p-4 bg-white rounded shadow">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-lg font-semibold">Documents</h2>
-        <a href="{% url 'fleet:car_document_create' object.pk %}" class="px-3 py-2 bg-blue-600 text-white rounded text-sm">Add Car Document</a>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm text-left text-gray-600">
-          <thead class="bg-gray-50">
-            <tr>
-              <th class="px-4 py-2">Type</th>
-              <th class="px-4 py-2">Number</th>
-              <th class="px-4 py-2">Issue</th>
-              <th class="px-4 py-2">Expiry</th>
-              <th class="px-4 py-2">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for doc in object.documents.all %}
-            <tr class="border-t">
-              <td class="px-4 py-2">{{ doc.get_document_type_display }}</td>
-              <td class="px-4 py-2">{{ doc.number }}</td>
-              <td class="px-4 py-2">{{ doc.issue_date|default:'-' }}</td>
-              <td class="px-4 py-2">{{ doc.expiry_date|default:'-' }}</td>
-              <td class="px-4 py-2">
-                <div class="flex flex-wrap gap-2">
-                  <a href="{% url 'fleet:car_document_detail' object.pk doc.pk %}" class="px-3 py-1.5 bg-white border border-gray-300 rounded text-xs text-gray-700 hover:bg-gray-50">View</a>
-                  <a href="{% url 'fleet:car_document_edit' object.pk doc.pk %}" class="px-3 py-1.5 bg-indigo-600 rounded text-xs text-white hover:bg-indigo-700">Edit</a>
-                  <form method="post" action="{% url 'fleet:car_document_delete' object.pk doc.pk %}" onsubmit="return confirm('تأكيد حذف المستند؟');">
-                    {% csrf_token %}
-                    <button type="submit" class="px-3 py-1.5 bg-red-600 rounded text-xs text-white hover:bg-red-700">Delete</button>
-                  </form>
-                </div>
-              </td>
-            </tr>
-            {% empty %}
-            <tr><td class="px-4 py-2" colspan="5">No documents</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <hr class="my-6">
-    <section class="p-4 bg-white rounded shadow">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-lg font-semibold">Accidents</h2>
-        <div class="flex items-center gap-2">
-          <span class="text-sm text-gray-500">Total: {{ accidents_count }}</span>
-          <a href="{% url 'fleet:car_accident_create' object.pk %}" class="px-3 py-2 bg-blue-600 text-white rounded text-sm">Add Accidents</a>
+      <div class="cf-card flex flex-col gap-3 p-5 lg:col-span-3">
+        <h2 class="text-[17px] font-semibold">{% translate "Photos" %}</h2>
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {% for img in object.images.all %}
+          <figure class="flex flex-col gap-1">
+            <a href="{{ img.image.url }}" target="_blank" rel="noopener"><img src="{{ img.image.url }}" alt="{{ img.get_position_display|default:object.plate_number }}" class="h-32 w-full rounded-lg object-cover" loading="lazy"></a>
+            {% if img.position %}<figcaption class="text-xs text-slate-600">{{ img.get_position_display }}</figcaption>{% endif %}
+          </figure>
+          {% empty %}
+          <p class="col-span-full text-sm text-slate-600">{% translate "No photos yet." %}</p>
+          {% endfor %}
         </div>
       </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm text-left text-gray-600">
-          <thead class="bg-gray-50">
-            <tr>
-              <th class="px-4 py-2">Date</th>
-              <th class="px-4 py-2">Liability</th>
-              <th class="px-4 py-2">Notes</th>
-              <th class="px-4 py-2">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for item in accidents_items %}
-            <tr class="border-t">
-              <td class="px-4 py-2 whitespace-nowrap">{{ item.event.created_at|date:"Y-m-d H:i" }}</td>
-              <td class="px-4 py-2">{% if item.liability_percent != None %}{{ item.liability_percent }}%{% else %}-{% endif %}</td>
-              <td class="px-4 py-2">{{ item.event.notes|default:"-" }}</td>
-              <td class="px-4 py-2">
-                <div class="flex flex-wrap gap-2">
-                  <a href="{% url 'fleet:car_accident_detail' object.pk item.event.pk %}" class="px-3 py-1.5 bg-white border border-gray-300 rounded text-xs text-gray-700 hover:bg-gray-50">View</a>
-                  <a href="{% url 'fleet:car_accident_edit' object.pk item.event.pk %}" class="px-3 py-1.5 bg-indigo-600 rounded text-xs text-white hover:bg-indigo-700">Edit</a>
-                  <form method="post" action="{% url 'fleet:car_accident_delete' object.pk item.event.pk %}" onsubmit="return confirm('تأكيد حذف الحادث؟');">
-                    {% csrf_token %}
-                    <button type="submit" class="px-3 py-1.5 bg-red-600 rounded text-xs text-white hover:bg-red-700">Delete</button>
-                  </form>
-                </div>
-              </td>
-            </tr>
-            {% empty %}
-            <tr><td class="px-4 py-2" colspan="4">No accidents</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
     </section>
 
-    <hr class="my-6">
-    <section class="p-4 bg-white rounded shadow">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-lg font-semibold">Costs</h2>
-        <a href="{% url 'fleet:car_cost_create' object.pk %}" class="px-3 py-2 bg-blue-600 text-white rounded text-sm">Add Car Cost</a>
+    {# Documents #}
+    <section id="panel-documents" role="tabpanel" aria-labelledby="tab-documents" class="cf-card flex flex-col gap-4 p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-[17px] font-semibold">{% translate "Documents" %}</h2>
+        <a href="{% url 'fleet:car_document_create' object.pk %}" class="cf-btn cf-btn-secondary">{% translate "Add document" %}</a>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-        <div class="p-3 bg-gray-50 rounded border">
-          <div class="text-xs text-gray-500">This Month Total</div>
-          <div class="text-lg font-semibold">{{ month_total_cost }}</div>
-        </div>
-        <div class="p-3 bg-gray-50 rounded border md:col-span-2">
-          <div class="text-xs text-gray-500 mb-2">This Month by Category</div>
-          <div class="grid grid-cols-2 md:grid-cols-3 gap-2 text-sm">
-            {% for item in month_category_totals %}
-            <div class="flex items-center justify-between">
-              <span>{{ item.label }}</span>
-              <span class="font-medium">{{ item.total }}</span>
-            </div>
-            {% empty %}
-            <div class="text-gray-500">No costs this month</div>
-            {% endfor %}
+      <ul class="flex flex-col gap-2">
+        {% for doc in documents %}
+        <li class="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 p-3">
+          <a href="{% url 'fleet:car_document_detail' object.pk doc.pk %}" class="flex min-w-0 flex-1 flex-col">
+            <span class="font-semibold">{{ doc.get_document_type_display }}{% if doc.number %} <span class="font-normal text-slate-500" dir="ltr">· {{ doc.number }}</span>{% endif %}</span>
+            <span class="text-[13px] text-slate-600">{% if doc.expiry_date %}{% blocktranslate with date=doc.expiry_date|date:"j F Y" %}Expires {{ date }}{% endblocktranslate %}{% else %}{% translate "No expiry date" %}{% endif %}</span>
+          </a>
+          {% if doc.state == "expired" %}<span class="cf-badge bg-red-100 text-red-900">{% translate "Expired" %}</span>
+          {% elif doc.state == "expiring" %}<span class="cf-badge bg-amber-100 text-amber-900">{% blocktranslate count days=doc.days_left %}In {{ days }} day{% plural %}In {{ days }} days{% endblocktranslate %}</span>
+          {% elif doc.state == "valid" %}<span class="cf-badge bg-green-100 text-green-900">{% translate "Valid" %}</span>{% endif %}
+          <div class="flex gap-2">
+            <a href="{% url 'fleet:car_document_edit' object.pk doc.pk %}" class="cf-btn cf-btn-secondary min-h-[36px] px-3">{% translate "Edit" %}</a>
+            <form method="post" action="{% url 'fleet:car_document_delete' object.pk doc.pk %}" data-confirm="{% translate 'Delete this document?' %}">
+              {% csrf_token %}<button type="submit" class="cf-btn cf-btn-danger-outline min-h-[36px] px-3">{% translate "Delete" %}</button>
+            </form>
           </div>
-        </div>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm text-left text-gray-600">
-          <thead class="bg-gray-50">
-            <tr>
-              <th class="px-4 py-2">Date</th>
-              <th class="px-4 py-2">Category</th>
-              <th class="px-4 py-2">Amount</th>
-              <th class="px-4 py-2">Vendor</th>
-              <th class="px-4 py-2">Invoice</th>
-              <th class="px-4 py-2">Maintenance</th>
-              <th class="px-4 py-2">Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for c in costs %}
-            <tr class="border-t">
-              <td class="px-4 py-2">{{ c.cost_date }}</td>
-              <td class="px-4 py-2">{{ c.get_category_display }}</td>
-              <td class="px-4 py-2">{{ c.amount }}</td>
-              <td class="px-4 py-2">{{ c.vendor|default:"-" }}</td>
-              <td class="px-4 py-2">{{ c.invoice_number|default:"-" }}</td>
-              <td class="px-4 py-2">
-                {% if c.maintenance_request %}
-                #{{ c.maintenance_request.id }} — {{ c.maintenance_request.title }}
-                {% else %}
-                -
-                {% endif %}
-              </td>
-              <td class="px-4 py-2">{{ c.description|default:"-" }}</td>
-            </tr>
-            {% empty %}
-            <tr><td class="px-4 py-2" colspan="7">No costs</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
+        </li>
+        {% empty %}
+        <li class="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">{% translate "No documents yet." %}</li>
+        {% endfor %}
+      </ul>
     </section>
 
-    <hr class="my-6">
-    <section class="p-4 bg-white rounded shadow">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-lg font-semibold">Maintenance Requests</h2>
-        <div class="flex items-center gap-2">
-          <span class="text-sm text-gray-500">Total: {{ maintenance_count }}</span>
-          <a href="{% url 'reports:car_maintenance_report' %}?car={{ object.pk }}" class="px-3 py-2 bg-white border border-gray-300 text-gray-700 rounded text-sm">Maintenance Report</a>
-          <a href="{% url 'maintenance:request_create_for_car' object.pk %}" class="px-3 py-2 bg-blue-600 text-white rounded text-sm">Add Maintenance Request</a>
+    {# Maintenance #}
+    <section id="panel-maintenance" role="tabpanel" aria-labelledby="tab-maintenance" class="cf-card flex flex-col gap-4 p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-[17px] font-semibold">{% translate "Maintenance requests" %}</h2>
+        <div class="flex flex-wrap gap-2">
+          <a href="{% url 'reports:car_maintenance_report' %}?car={{ object.pk }}" class="cf-btn cf-btn-secondary">{% translate "Maintenance report" %}</a>
+          <a href="{% url 'maintenance:request_create_for_car' object.pk %}" class="cf-btn cf-btn-primary">{% translate "New maintenance request" %}</a>
         </div>
       </div>
       <div class="overflow-x-auto">
-        <table class="w-full text-sm text-left text-gray-600">
-          <thead class="bg-gray-50">
-            <tr>
-              <th class="px-4 py-2">Title</th>
-              <th class="px-4 py-2">Car</th>
-              <th class="px-4 py-2">Status</th>
-              <th class="px-4 py-2">Created</th>
-              <th class="px-4 py-2">Days</th>
-              <th class="px-4 py-2">Action</th>
-            </tr>
-          </thead>
+        <table class="cf-table min-w-[640px]">
+          <thead><tr>
+            <th scope="col">{% translate "Request" %}</th>
+            <th scope="col">{% translate "Status" %}</th>
+            <th scope="col">{% translate "Created" %}</th>
+            <th scope="col">{% translate "Days" %}</th>
+            <th scope="col"><span class="sr-only">{% translate "Actions" %}</span></th>
+          </tr></thead>
           <tbody>
             {% for item in maintenance_items %}
-            <tr class="border-t">
-              <td class="px-4 py-2">
-                <a href="{% url 'maintenance:request_detail' item.request.pk %}" class="text-blue-700 hover:underline">{{ object.plate_number }} - {{ item.request.title }}</a>
-                <span class="ml-2 text-xs text-gray-500">#{{ item.request.id }}</span>
-              </td>
-              <td class="px-4 py-2">{{ object.plate_number }}</td>
-              <td class="px-4 py-2">{{ item.request.get_status_display }}</td>
-              <td class="px-4 py-2">{{ item.created_date|date:"Y-m-d" }}</td>
-              <td class="px-4 py-2">{{ item.days_in_maintenance }}</td>
-              <td class="px-4 py-2">
-                {% if item.request.status != "completed" %}
-                <a href="{% url 'maintenance:request_complete' item.request.pk %}" class="px-3 py-2 bg-green-600 text-white rounded text-sm inline-block">Mark Completed</a>
-                {% else %}
-                <span class="text-gray-400">-</span>
-                {% endif %}
-              </td>
+            <tr>
+              <td><a href="{% url 'maintenance:request_detail' item.request.pk %}" class="cf-link">{{ item.request.title }}</a> <span class="text-xs text-slate-500">#{{ item.request.id }}</span></td>
+              <td>{{ item.request.get_status_display }}</td>
+              <td class="whitespace-nowrap">{{ item.created_date|date:"Y-m-d" }}</td>
+              <td>{{ item.days_in_maintenance }}</td>
+              <td class="text-end">{% if item.request.status != "completed" %}<a href="{% url 'maintenance:request_complete' item.request.pk %}" class="cf-link whitespace-nowrap">{% translate "Mark completed" %}</a>{% endif %}</td>
             </tr>
             {% empty %}
-            <tr><td class="px-4 py-2" colspan="6">No maintenance requests</td></tr>
+            <tr><td colspan="5" class="py-6 text-center text-slate-600">{% translate "No maintenance requests yet." %}</td></tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
     </section>
 
-    <hr class="my-6">
-    <section class="p-4 bg-white rounded shadow">
-      <h2 class="text-lg font-semibold mb-3">Handover History</h2>
+    {# Costs #}
+    <section id="panel-costs" role="tabpanel" aria-labelledby="tab-costs" class="cf-card flex flex-col gap-4 p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-[17px] font-semibold">{% translate "Costs" %}</h2>
+        <a href="{% url 'fleet:car_cost_create' object.pk %}" class="cf-btn cf-btn-secondary">{% translate "Add cost" %}</a>
+      </div>
+      <div class="grid gap-3 md:grid-cols-3">
+        <div class="flex flex-col gap-1 rounded-xl bg-slate-50 p-4">
+          <span class="text-[13px] text-slate-600">{% translate "This month" %}</span>
+          <span class="text-2xl font-bold">{{ month_total_cost|floatformat:"2g" }}</span>
+        </div>
+        <div class="flex flex-col gap-2 rounded-xl bg-slate-50 p-4 md:col-span-2">
+          <span class="text-[13px] text-slate-600">{% translate "This month by category" %}</span>
+          <ul class="grid grid-cols-2 gap-x-6 gap-y-1 text-sm md:grid-cols-3">
+            {% for item in month_category_totals %}
+            <li class="flex justify-between gap-2"><span>{{ item.label }}</span><span class="font-semibold">{{ item.total|floatformat:"2g" }}</span></li>
+            {% empty %}
+            <li class="col-span-full text-slate-600">{% translate "No costs this month." %}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
       <div class="overflow-x-auto">
-        <table class="w-full text-sm text-left text-gray-600">
-          <thead class="bg-gray-50">
+        <table class="cf-table min-w-[760px]">
+          <thead><tr>
+            <th scope="col">{% translate "Date" %}</th>
+            <th scope="col">{% translate "Category" %}</th>
+            <th scope="col">{% translate "Amount" %}</th>
+            <th scope="col">{% translate "Vendor" %}</th>
+            <th scope="col">{% translate "Invoice" %}</th>
+            <th scope="col">{% translate "Maintenance request" %}</th>
+            <th scope="col">{% translate "Description" %}</th>
+          </tr></thead>
+          <tbody>
+            {% for c in costs %}
             <tr>
-              <th class="px-4 py-2">Driver</th>
-              <th class="px-4 py-2">Handover Date</th>
-              <th class="px-4 py-2">Odometer</th>
-              <th class="px-4 py-2">Notes</th>
-              <th class="px-4 py-2">Actions</th>
+              <td class="whitespace-nowrap">{{ c.cost_date|date:"Y-m-d" }}</td>
+              <td>{{ c.get_category_display }}</td>
+              <td class="whitespace-nowrap font-semibold">{{ c.amount|floatformat:"2g" }}</td>
+              <td>{{ c.vendor|default:"—" }}</td>
+              <td>{{ c.invoice_number|default:"—" }}</td>
+              <td>{% if c.maintenance_request %}<a href="{% url 'maintenance:request_detail' c.maintenance_request.pk %}" class="cf-link">#{{ c.maintenance_request.id }}</a> {{ c.maintenance_request.title }}{% else %}—{% endif %}</td>
+              <td>{{ c.description|default:"—" }}</td>
             </tr>
-          </thead>
+            {% empty %}
+            <tr><td colspan="7" class="py-6 text-center text-slate-600">{% translate "No costs yet." %}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    {# Accidents #}
+    <section id="panel-accidents" role="tabpanel" aria-labelledby="tab-accidents" class="cf-card flex flex-col gap-4 p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-[17px] font-semibold">{% translate "Accidents" %}</h2>
+        <a href="{% url 'fleet:car_accident_create' object.pk %}" class="cf-btn cf-btn-secondary">{% translate "Record accident" %}</a>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="cf-table min-w-[560px]">
+          <thead><tr>
+            <th scope="col">{% translate "Date" %}</th>
+            <th scope="col">{% translate "Liability" %}</th>
+            <th scope="col">{% translate "Notes" %}</th>
+            <th scope="col"><span class="sr-only">{% translate "Actions" %}</span></th>
+          </tr></thead>
+          <tbody>
+            {% for item in accidents_items %}
+            <tr>
+              <td class="whitespace-nowrap">{{ item.event.created_at|date:"Y-m-d H:i" }}</td>
+              <td>{% if item.liability_percent != None %}{{ item.liability_percent }}%{% else %}—{% endif %}</td>
+              <td>{{ item.event.notes|default:"—"|truncatechars:80 }}</td>
+              <td>
+                <div class="flex justify-end gap-2">
+                  <a href="{% url 'fleet:car_accident_detail' object.pk item.event.pk %}" class="cf-btn cf-btn-secondary min-h-[36px] px-3">{% translate "View" %}</a>
+                  <a href="{% url 'fleet:car_accident_edit' object.pk item.event.pk %}" class="cf-btn cf-btn-secondary min-h-[36px] px-3">{% translate "Edit" %}</a>
+                  <form method="post" action="{% url 'fleet:car_accident_delete' object.pk item.event.pk %}" data-confirm="{% translate 'Delete this accident record?' %}">
+                    {% csrf_token %}<button type="submit" class="cf-btn cf-btn-danger-outline min-h-[36px] px-3">{% translate "Delete" %}</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="py-6 text-center text-slate-600">{% translate "No accidents recorded." %}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    {# Handovers #}
+    <section id="panel-handovers" role="tabpanel" aria-labelledby="tab-handovers" class="cf-card flex flex-col gap-4 p-5">
+      <h2 class="text-[17px] font-semibold">{% translate "Handover history" %}</h2>
+      <div class="overflow-x-auto">
+        <table class="cf-table min-w-[760px]">
+          <thead><tr>
+            <th scope="col">{% translate "Driver" %}</th>
+            <th scope="col">{% translate "Handed over" %}</th>
+            <th scope="col">{% translate "Odometer" %}</th>
+            <th scope="col">{% translate "Returned" %}</th>
+            <th scope="col">{% translate "Notes" %}</th>
+            <th scope="col"><span class="sr-only">{% translate "Actions" %}</span></th>
+          </tr></thead>
           <tbody>
             {% for row in handover_rows %}
-            <tr class="border-t">
-              <td class="px-4 py-2">
-                {% if row.assignment.driver.user %}
-                  {{ row.assignment.driver.user.get_full_name|default:row.assignment.driver.user.username }}
-                {% else %}
-                  {{ row.assignment.driver.first_name }} {{ row.assignment.driver.last_name }}
-                {% endif %}
-              </td>
-              <td class="px-4 py-2">
-                {% if row.event %}
-                  {{ row.event.created_at|date:"Y-m-d H:i" }}
-                {% else %}
-                  {{ row.assignment.start_date|date:"Y-m-d H:i" }}
-                {% endif %}
-              </td>
-              <td class="px-4 py-2">
-                {% if row.event and row.event.odometer != None %}
-                  {{ row.event.odometer|intcomma }}
-                {% else %}
-                  {{ row.assignment.start_odometer|intcomma }}
-                {% endif %}
-              </td>
-              <td class="px-4 py-2">
-                {% if row.event %}
-                  {{ row.event.notes|default:"-" }}
-                {% else %}
-                  {{ row.assignment.notes|default:"-" }}
-                {% endif %}
-              </td>
-              <td class="px-4 py-2">
-                {% if row.event or row.return_event %}
-                  <div class="flex flex-wrap gap-2">
-                    {% if row.event %}
-                      <a href="{% url 'fleet:handover_detail' object.pk row.event.pk %}" class="px-3 py-1.5 bg-white border border-gray-300 rounded text-xs text-gray-700 hover:bg-gray-50">Handover View</a>
-                      <a href="{% url 'fleet:handover_detail' object.pk row.event.pk %}?print=1" target="_blank" rel="noopener" class="px-3 py-1.5 bg-emerald-600 rounded text-xs text-white hover:bg-emerald-700">Handover Print</a>
-                      <a href="{% url 'fleet:handover_edit' object.pk row.event.pk %}" class="px-3 py-1.5 bg-indigo-600 rounded text-xs text-white hover:bg-indigo-700">Edit</a>
-                      <form method="post" action="{% url 'fleet:handover_delete' object.pk row.event.pk %}" onsubmit="return confirm('هل أنت متأكد من حذف سجل التسليم؟');">
-                        {% csrf_token %}
-                        <button type="submit" class="px-3 py-1.5 bg-red-600 rounded text-xs text-white hover:bg-red-700">Delete</button>
-                      </form>
-                    {% endif %}
-                    {% if row.return_event %}
-                      <a href="{% url 'fleet:return_detail' object.pk row.return_event.pk %}" class="px-3 py-1.5 bg-white border border-gray-300 rounded text-xs text-gray-700 hover:bg-gray-50">Return View</a>
-                      <a href="{% url 'fleet:return_detail' object.pk row.return_event.pk %}?print=1" target="_blank" rel="noopener" class="px-3 py-1.5 bg-sky-600 rounded text-xs text-white hover:bg-sky-700">Return Print</a>
-                    {% endif %}
-                  </div>
-                {% else %}
-                  <span class="text-xs text-gray-400">-</span>
-                {% endif %}
+            <tr>
+              <td>{{ row.assignment.driver }}</td>
+              <td class="whitespace-nowrap">{% if row.event %}{{ row.event.created_at|date:"Y-m-d H:i" }}{% else %}{{ row.assignment.start_date|date:"Y-m-d H:i" }}{% endif %}</td>
+              <td class="whitespace-nowrap">{% if row.event and row.event.odometer != None %}{{ row.event.odometer|intcomma }}{% else %}{{ row.assignment.start_odometer|intcomma }}{% endif %}</td>
+              <td class="whitespace-nowrap">{% if row.assignment.end_date %}{{ row.assignment.end_date|date:"Y-m-d H:i" }}{% else %}<span class="cf-badge bg-accent-50 text-accent-700">{% translate "Current" %}</span>{% endif %}</td>
+              <td>{% if row.event %}{{ row.event.notes|default:"—"|truncatechars:60 }}{% else %}{{ row.assignment.notes|default:"—"|truncatechars:60 }}{% endif %}</td>
+              <td>
+                <div class="flex flex-wrap justify-end gap-2">
+                  {% if row.event %}
+                  <a href="{% url 'fleet:handover_detail' object.pk row.event.pk %}" class="cf-btn cf-btn-secondary min-h-[36px] px-3">{% translate "Handover" %}</a>
+                  <a href="{% url 'fleet:handover_detail' object.pk row.event.pk %}?print=1" target="_blank" rel="noopener" class="cf-btn cf-btn-secondary min-h-[36px] px-3">{% translate "Print" %}</a>
+                  <a href="{% url 'fleet:handover_edit' object.pk row.event.pk %}" class="cf-btn cf-btn-secondary min-h-[36px] px-3">{% translate "Edit" %}</a>
+                  <form method="post" action="{% url 'fleet:handover_delete' object.pk row.event.pk %}" data-confirm="{% translate 'Delete this handover record?' %}">
+                    {% csrf_token %}<button type="submit" class="cf-btn cf-btn-danger-outline min-h-[36px] px-3">{% translate "Delete" %}</button>
+                  </form>
+                  {% endif %}
+                  {% if row.return_event %}
+                  <a href="{% url 'fleet:return_detail' object.pk row.return_event.pk %}" class="cf-btn cf-btn-secondary min-h-[36px] px-3">{% translate "Return" %}</a>
+                  <a href="{% url 'fleet:return_detail' object.pk row.return_event.pk %}?print=1" target="_blank" rel="noopener" class="cf-btn cf-btn-secondary min-h-[36px] px-3">{% translate "Print return" %}</a>
+                  {% endif %}
+                </div>
               </td>
             </tr>
             {% empty %}
-            <tr><td class="px-4 py-2" colspan="5">No handover records</td></tr>
+            <tr><td colspan="6" class="py-6 text-center text-slate-600">{% translate "No handovers yet." %}</td></tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
     </section>
-
-    <hr class="my-6">
-    <section class="p-4 bg-white rounded shadow">
-      <h2 class="text-lg font-semibold mb-3">Car Photos</h2>
-      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-        {% for img in object.images.all %}
-        <figure class="border rounded p-2 bg-white">
-          <img src="{{ img.image.url }}" alt="{{ img.caption|default:'Car image' }}" class="w-full h-40 object-cover rounded">
-          <div class="mt-1 text-xs text-gray-500">
-            {% if img.position %}<span class="mr-2">{{ img.get_position_display|default:img.position }}</span>{% endif %}
-            {% if img.caption %}<span>{{ img.caption }}</span>{% endif %}
-          </div>
-        </figure>
-        {% empty %}
-        <div class="text-sm text-gray-600">No images</div>
-        {% endfor %}
-      </div>
-    </section>
-    
-    <hr class="my-6">
-    
+  </div>
+</div>
 {% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/tabs.js' %}" defer></script>{% endblock %}

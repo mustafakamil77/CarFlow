@@ -1,76 +1,67 @@
-<section class="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
-  <div class="table-scroll">
-    <table class="w-full text-sm text-left text-gray-500">
-      <thead class="text-xs text-gray-500 font-bold bg-gray-50/50 uppercase border-b border-gray-100">
-        <tr>
-          <th class="px-6 py-4 w-32" scope="col">Thumbnail</th>
-          <th class="px-6 py-4" scope="col">Vehicle ID</th>
-          <th class="px-6 py-4" scope="col">Vehicle Type</th>
-          <th class="px-6 py-4" scope="col">License Plate</th>
-          <th class="px-6 py-4" scope="col">Status</th>
-          <th class="px-6 py-4" scope="col">Current Driver</th>
-          <th class="px-6 py-4" scope="col">Year</th>
-          <th class="px-6 py-4" scope="col">Region</th>
-          <th class="px-6 py-4" scope="col">Department</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for car in cars %}
-        <tr class="bg-white border-b hover:bg-gray-50 transition-colors">
-          <td class="px-6 py-3">
-            <div class="h-12 w-20 sm:h-14 sm:w-24 overflow-hidden rounded-md border border-gray-200 bg-gray-100 flex items-center justify-center">
-              {% if car.front_image %}
-                <img src="{{ car.front_image.image.url }}" alt="صورة السيارة - {{ car.plate_number }}" class="h-full w-full object-cover" loading="lazy" decoding="async" onerror="this.remove();">
-              {% else %}
-                <img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="" class="h-full w-full object-cover opacity-0" aria-hidden="true">
-              {% endif %}
-            </div>
-          </td>
-          <td class="px-6 py-4 font-medium text-gray-900"><a href="{% url 'fleet:car_detail' car.pk %}" class="text-blue-600">V-{{ car.pk }}</a></td>
-          <td class="px-6 py-4 text-gray-900">{{ car.brand }} {{ car.get_vehicle_type_display|default:car.vehicle_type }}</td>
-          <td class="px-6 py-4 text-gray-900">{{ car.plate_number }}</td>
-          <td class="px-6 py-4">
-            {% if car.status == 'available' %}
-            <span class="bg-green-100 text-green-800 text-xs font-medium px-2.5 py-0.5 rounded-full flex items-center w-fit gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-green-600"></span> Available</span>
-            {% elif car.status == 'assigned' %}
-            <span class="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded-full flex items-center w-fit gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span> Assigned</span>
-            {% elif car.status == 'maintenance' %}
-            <span class="bg-yellow-100 text-yellow-800 text-xs font-medium px-2.5 py-0.5 rounded-full flex items-center w-fit gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-yellow-600"></span> In Maintenance</span>
-            {% elif car.status == 'inactive' %}
-            <span class="bg-red-100 text-red-800 text-xs font-medium px-2.5 py-0.5 rounded-full flex items-center w-fit gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-red-600"></span> Inactive</span>
-            {% else %}
-            <span class="bg-gray-100 text-gray-800 text-xs font-medium px-2.5 py-0.5 rounded-full flex items-center w-fit gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-gray-600"></span> {{ car.status }}</span>
-            {% endif %}
-          </td>
-          <td class="px-6 py-4 text-gray-900">{{ car.current_driver }}</td>
-          <td class="px-6 py-4 text-gray-900">{{ car.year }}</td>
-          <td class="px-6 py-4 text-gray-900">{{ car.region|default:"-" }}</td>
-          <td class="px-6 py-4 text-gray-900">{{ car.department|default:"-" }}</td>
-        </tr>
-        {% empty %}
-        <tr>
-          <td class="px-6 py-10 text-center text-gray-600" colspan="9">
-            لا توجد نتائج مطابقة للفلاتر المحددة.
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</section>
+{% load i18n %}
+{% if cars %}
+{# Phones: one card per vehicle. #}
+<ul class="flex flex-col gap-3 md:hidden">
+  {% for car in cars %}
+  <li>
+    <a href="{% url 'fleet:car_detail' car.pk %}" class="cf-card flex items-center gap-3 p-3 hover:border-slate-300">
+      <span class="flex h-14 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 text-slate-400">
+        {% if car.front_image %}<img src="{{ car.front_image.image.url }}" alt="" class="h-full w-full object-cover" loading="lazy" decoding="async">{% else %}{% include "partials/nav_icon.html" with icon="car" cls="h-7 w-7" %}{% endif %}
+      </span>
+      <span class="flex min-w-0 flex-1 flex-col gap-1">
+        <span class="flex items-center justify-between gap-2">
+          <span class="truncate text-[15px] font-semibold">{{ car.plate_number }}</span>
+          {% include "fleet/_car_status_badge.html" %}
+        </span>
+        <span class="truncate text-[13px] text-slate-600">{{ car.brand }} · {{ car.get_vehicle_type_display }} · {{ car.year }}</span>
+        <span class="truncate text-[13px] text-slate-600">{% if car.current_driver %}{{ car.current_driver }}{% else %}{% translate "No driver" %}{% endif %}</span>
+      </span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
 
-{% if is_paginated %}
-<div class="mt-4 flex items-center justify-between gap-3 flex-wrap">
-  <div class="text-sm text-gray-600">
-    Page {{ page_obj.number }} of {{ paginator.num_pages }}
-  </div>
-  <div class="flex items-center gap-2">
-    {% if page_obj.has_previous %}
-      <a class="px-3 py-2 border rounded bg-white hover:bg-gray-50" href="?{% if qs_without_page %}{{ qs_without_page }}&{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
-    {% endif %}
-    {% if page_obj.has_next %}
-      <a class="px-3 py-2 border rounded bg-white hover:bg-gray-50" href="?{% if qs_without_page %}{{ qs_without_page }}&{% endif %}page={{ page_obj.next_page_number }}">Next</a>
-    {% endif %}
-  </div>
+{# Wider screens: a table. #}
+<div class="cf-card hidden overflow-x-auto md:block">
+  <table class="cf-table min-w-[860px]">
+    <thead>
+      <tr>
+        <th scope="col"><span class="sr-only">{% translate "Photo" %}</span></th>
+        <th scope="col">{% translate "Plate" %}</th>
+        <th scope="col">{% translate "Vehicle" %}</th>
+        <th scope="col">{% translate "Status" %}</th>
+        <th scope="col">{% translate "Driver" %}</th>
+        <th scope="col">{% translate "Year" %}</th>
+        <th scope="col">{% translate "Region" %}</th>
+        <th scope="col">{% translate "Department" %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for car in cars %}
+      <tr class="hover:bg-slate-50">
+        <td class="w-24">
+          <span class="flex h-12 w-20 items-center justify-center overflow-hidden rounded-lg bg-slate-100 text-slate-400">
+            {% if car.front_image %}<img src="{{ car.front_image.image.url }}" alt="" class="h-full w-full object-cover" loading="lazy" decoding="async">{% else %}{% include "partials/nav_icon.html" with icon="car" cls="h-6 w-6" %}{% endif %}
+          </span>
+        </td>
+        <td class="whitespace-nowrap"><a href="{% url 'fleet:car_detail' car.pk %}" class="cf-link">{{ car.plate_number }}</a></td>
+        <td>{{ car.brand }} · {{ car.get_vehicle_type_display }}</td>
+        <td>{% include "fleet/_car_status_badge.html" %}</td>
+        <td>{{ car.current_driver|default:"—" }}</td>
+        <td>{{ car.year }}</td>
+        <td>{{ car.region|default:"—" }}</td>
+        <td>{{ car.department|default:"—" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="cf-card flex flex-col items-center gap-2 px-4 py-12 text-center">
+  {% include "partials/nav_icon.html" with icon="car" cls="h-8 w-8 text-slate-400" %}
+  <p class="font-semibold">{% translate "No vehicles match these filters." %}</p>
+  <p class="text-sm text-slate-600">{% translate "Try clearing some filters." %}</p>
 </div>
 {% endif %}
+
+{% include "partials/pagination.html" %}

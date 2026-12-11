@@ -56,7 +56,7 @@ class HandoverHistoryActionsTests(TestCase):
             reverse("fleet:handover_detail", kwargs={"car_pk": self.car.pk, "event_pk": self.event.pk})
         )
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "تفاصيل التسليم")
+        self.assertContains(resp, "تسليم المركبة")
         self.assertContains(resp, self.car.plate_number)
 
     def test_handover_pdf_returns_pdf(self):
@@ -129,8 +129,8 @@ class CarDocumentCrudTests(TestCase):
             reverse("fleet:car_document_detail", kwargs={"car_pk": self.car.pk, "doc_pk": self.doc.pk})
         )
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Document Details")
         self.assertContains(resp, self.doc.number)
+        self.assertContains(resp, reverse("fleet:car_document_edit", kwargs={"car_pk": self.car.pk, "doc_pk": self.doc.pk}))
 
     def test_document_edit_updates(self):
         self.client.login(username="u1", password="password")
@@ -190,7 +190,7 @@ class CarAccidentCrudTests(TestCase):
             reverse("fleet:car_accident_detail", kwargs={"car_pk": self.car.pk, "event_pk": accident.pk})
         )
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Accident Details")
+        self.assertContains(resp, reverse("fleet:car_accident_edit", kwargs={"car_pk": self.car.pk, "event_pk": accident.pk}))
 
         resp = self.client.post(
             reverse("fleet:car_accident_edit", kwargs={"car_pk": self.car.pk, "event_pk": accident.pk}),
@@ -240,7 +240,7 @@ class BranchViewsAndDocumentsTests(TestCase):
             reverse("fleet:branch_document_detail", kwargs={"branch_pk": self.branch.pk, "doc_pk": self.doc.pk})
         )
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "Document Details")
+        self.assertContains(resp, reverse("fleet:branch_document_edit", kwargs={"branch_pk": self.branch.pk, "doc_pk": self.doc.pk}))
 
         pdf_file = SimpleUploadedFile("branch.pdf", b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n", content_type="application/pdf")
         resp = self.client.post(
