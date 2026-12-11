@@ -13,25 +13,114 @@ msgstr ""
 msgid "%(target)s: %(title)s"
 msgstr "%(target)s: %(title)s"
 
+#: templates/partials/sidebar.html:40
+msgid "(opens in a new tab)"
+msgstr "(يفتح في تبويب جديد)"
+
 #: templates/pwa/offline.html:40
 msgid "Back to home"
 msgstr "العودة إلى الرئيسية"
+
+#: project/navigation.py:48
+msgid "Branch maintenance"
+msgstr "صيانة الفروع"
+
+#: project/navigation.py:67
+msgid "Branch maintenance app"
+msgstr "تطبيق صيانة الفروع"
+
+#: project/navigation.py:41
+msgid "Branches"
+msgstr "الفروع"
+
+#: project/navigation.py:57
+msgid "Car maintenance report"
+msgstr "تقرير صيانة المركبة"
 
 #: project/pwa.py:41
 msgid "CarFlow — Fleet Management"
 msgstr "CarFlow — إدارة الأسطول"
 
-#: templates/partials/language_switch.html:8
-msgid "Change language"
-msgstr "تغيير اللغة"
+#: project/navigation.py:66
+msgid "Central maintenance app"
+msgstr "تطبيق الصيانة المركزية"
+
+#: templates/partials/language_switch.html:15
+#, python-format
+msgid "Change language to %(name)s"
+msgstr "تغيير اللغة إلى %(name)s"
 
 #: templates/pwa/offline.html:37
 msgid "Check your network connection and try again. Data is shown live from the system, so pages need a connection."
 msgstr "تحقّق من اتصال الشبكة ثم حاول مرة أخرى. البيانات تُعرض مباشرة من النظام، لذلك تحتاج الصفحات إلى اتصال."
 
+#: templates/partials/sidebar.html:13
+msgid "Close menu"
+msgstr "إغلاق القائمة"
+
+#: project/navigation.py:39
+msgid "Dashboard"
+msgstr "لوحة التحكم"
+
 #: templates/partials/notification_bell.html:42
 msgid "Enable phone notifications"
 msgstr "تفعيل إشعارات الجوال"
+
+#: templates/partials/sidebar.html:32
+msgid "Field apps"
+msgstr "التطبيقات الميدانية"
+
+#: project/navigation.py:40
+msgid "Fleet"
+msgstr "الأسطول"
+
+#: templates/Registration/login.html:21 templates/partials/sidebar.html:9
+msgid "Fleet management"
+msgstr "إدارة الأسطول"
+
+#: project/navigation.py:42
+msgid "Fuel"
+msgstr "الوقود"
+
+#: project/navigation.py:39
+msgid "Home"
+msgstr "الرئيسية"
+
+#: templates/partials/install_card.html:8
+msgid "Install"
+msgstr "تثبيت"
+
+#: templates/partials/install_card.html:5
+msgid "Install CarFlow on your device"
+msgstr "ثبّت CarFlow على جهازك"
+
+#: templates/partials/install_card.html:6
+msgid "It opens full screen like an app, and faster."
+msgstr "يفتح كتطبيق بملء الشاشة وأسرع."
+
+#: templates/partials/language_switch.html:9
+msgid "Language"
+msgstr "اللغة"
+
+#: templates/Registration/login.html:7 templates/Registration/login.html:84
+msgid "Log in"
+msgstr "تسجيل الدخول"
+
+#: templates/Registration/login.html:47
+msgid "Log in to continue."
+msgstr "سجّل الدخول للمتابعة."
+
+#: templates/partials/sidebar.html:63 templates/partials/sidebar.html:63
+msgid "Log out"
+msgstr "تسجيل الخروج"
+
+#: templates/partials/sidebar.html:3 templates/partials/sidebar.html:16
+msgid "Main menu"
+msgstr "القائمة الرئيسية"
+
+#: project/navigation.py:44
+msgid "Maintenance"
+msgstr "الصيانة"
 
 #: notifications/messages.py:9 notifications/models.py:13
 msgid "Maintenance completed"
@@ -41,6 +130,10 @@ msgstr "اكتملت الصيانة"
 msgid "Maintenance requests"
 msgstr "طلبات الصيانة"
 
+#: templates/Registration/login.html:32
+msgid "Maintenance requests from report to completion"
+msgstr "طلبات الصيانة من البلاغ حتى الإكمال"
+
 #: project/pwa.py:43
 msgid "Manage vehicles, maintenance and requests."
 msgstr "إدارة المركبات والصيانة والطلبات."
@@ -48,6 +141,18 @@ msgstr "إدارة المركبات والصيانة والطلبات."
 #: notifications/templates/notifications/list.html:9 templates/partials/notification_bell.html:17
 msgid "Mark all as read"
 msgstr "تعليم الكل كمقروء"
+
+#: templates/partials/bottom_nav.html:11
+msgid "More"
+msgstr "المزيد"
+
+#: templates/partials/sidebar.html:57
+msgid "My profile"
+msgstr "ملفي الشخصي"
+
+#: templates/Registration/login.html:87
+msgid "Need an account? Ask your system administrator."
+msgstr "ليس لديك حساب؟ تواصل مع مسؤول النظام."
 
 #: notifications/messages.py:10 notifications/models.py:14
 msgid "New maintenance report"
@@ -73,9 +178,17 @@ msgstr "لا يوجد اتصال بالإنترنت"
 msgid "No notifications yet."
 msgstr "لا توجد إشعارات بعد."
 
-#: notifications/apps.py:8 notifications/templates/notifications/list.html:6 templates/partials/notification_bell.html:5 templates/partials/notification_bell.html:13
+#: templates/partials/install_card.html:9
+msgid "Not now"
+msgstr "ليس الآن"
+
+#: notifications/apps.py:8 notifications/templates/notifications/list.html:6 project/navigation.py:70 templates/partials/notification_bell.html:5 templates/partials/notification_bell.html:13
 msgid "Notifications"
 msgstr "الإشعارات"
+
+#: templates/Registration/login.html:33
+msgid "Notifications on your phone when something needs you"
+msgstr "إشعارات على جوالك عندما يحتاجك أمر ما"
 
 #: notifications/templates/notifications/list.html:32
 msgid "Older"
@@ -90,10 +203,42 @@ msgstr "صفحة %(page)s من %(pages)s"
 msgid "Pages"
 msgstr "الصفحات"
 
+#: templates/Registration/login.html:73
+msgid "Password"
+msgstr "كلمة المرور"
+
+#: project/navigation.py:52
+msgid "Pending requests"
+msgstr "الطلبات المعلقة"
+
+#: templates/partials/bottom_nav.html:2
+msgid "Quick navigation"
+msgstr "التنقل السريع"
+
 #: notifications/messages.py:16
 #, python-format
 msgid "Reported by QR for %(target)s"
 msgstr "بلاغ عبر رمز QR لـ %(target)s"
+
+#: project/navigation.py:55
+msgid "Reports"
+msgstr "التقارير"
+
+#: project/navigation.py:53
+msgid "Requests"
+msgstr "الطلبات"
+
+#: project/navigation.py:61
+msgid "Settings"
+msgstr "الإعدادات"
+
+#: templates/base.html:17
+msgid "Skip to content"
+msgstr "تخطَّ إلى المحتوى"
+
+#: project/navigation.py:60
+msgid "Staff"
+msgstr "الموظفون"
 
 #: templates/pwa/offline.html:39
 msgid "Try again"
@@ -103,10 +248,30 @@ msgstr "إعادة المحاولة"
 msgid "unread"
 msgstr "غير مقروء"
 
+#: templates/Registration/login.html:61
+msgid "Username"
+msgstr "اسم المستخدم"
+
+#: templates/Registration/login.html:31
+msgid "Vehicle records, documents and handovers"
+msgstr "سجلات المركبات ووثائقها وتسليمها"
+
 #: project/pwa.py:54
 msgid "Vehicles"
 msgstr "المركبات"
 
+#: templates/Registration/login.html:29
+msgid "Vehicles, handovers, maintenance and costs, for the office and the field."
+msgstr "المركبات والتسليم والصيانة والتكاليف، للمكتب والميدان."
+
 #: templates/partials/notification_bell.html:38
 msgid "View all"
 msgstr "عرض الكل"
+
+#: templates/Registration/login.html:46
+msgid "Welcome"
+msgstr "أهلاً بك"
+
+#: templates/Registration/login.html:28
+msgid "Your whole fleet in one place"
+msgstr "أسطولك كاملاً في مكان واحد"

@@ -1,28 +1,28 @@
 {% load i18n %}{% with unread=notifications_unread %}
 <div class="relative" data-notifications data-unread-url="{% url 'notifications:unread_count' %}">
   <button type="button" data-notifications-toggle aria-expanded="false" aria-controls="notifications-panel"
-          class="tap-target relative inline-flex items-center justify-center h-11 w-11 rounded-md text-slate-500 hover:text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          class="tap-target relative inline-flex items-center justify-center h-11 w-11 rounded-[10px] text-current hover:bg-white/10 md:text-slate-600 md:hover:bg-slate-100 md:hover:text-slate-900"
           aria-label="{% translate 'Notifications' %}">
-    <svg aria-hidden="true" class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
-    <span data-notifications-badge class="absolute top-1.5 end-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[11px] font-semibold leading-[18px] text-center"{% if not unread %} hidden{% endif %}>{% if unread > 99 %}99+{% else %}{{ unread }}{% endif %}</span>
+    {% include "partials/nav_icon.html" with icon="bell" cls="h-[22px] w-[22px]" %}
+    <span data-notifications-badge class="absolute top-1.5 end-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-amber-950 text-[11px] font-bold leading-[18px] text-center"{% if not unread %} hidden{% endif %}>{% if unread > 99 %}99+{% else %}{{ unread }}{% endif %}</span>
   </button>
 
   <div id="notifications-panel" data-notifications-panel hidden
-       class="absolute end-0 top-12 z-40 w-[min(22rem,calc(100vw-1.5rem))] rounded-xl border border-slate-200 bg-white shadow-lg">
+       class="absolute end-0 top-12 z-40 text-slate-900 w-[min(22rem,calc(100vw-1.5rem))] rounded-xl border border-slate-200 bg-white shadow-lg">
     <div class="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
       <p class="text-sm font-semibold text-slate-800">{% translate "Notifications" %}</p>
       {% if unread %}
       <form method="post" action="{% url 'notifications:mark_all_read' %}">
         {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
-        <button type="submit" class="text-xs font-medium text-blue-700 hover:underline">{% translate "Mark all as read" %}</button>
+        <button type="submit" class="text-xs font-medium text-accent hover:underline">{% translate "Mark all as read" %}</button>
       </form>
       {% endif %}
     </div>
     <ul class="max-h-96 overflow-y-auto divide-y divide-slate-100">
       {% for n in notifications_recent %}
       <li>
-        <a href="{% url 'notifications:open' n.pk %}" class="flex gap-3 px-4 py-3 hover:bg-slate-50{% if not n.is_read %} bg-blue-50/60{% endif %}">
-          <span aria-hidden="true" class="mt-1.5 h-2 w-2 shrink-0 rounded-full {% if n.is_read %}bg-transparent{% else %}bg-blue-600{% endif %}"></span>
+        <a href="{% url 'notifications:open' n.pk %}" class="flex gap-3 px-4 py-3 hover:bg-slate-50{% if not n.is_read %} bg-accent-50{% endif %}">
+          <span aria-hidden="true" class="mt-1.5 h-2 w-2 shrink-0 rounded-full {% if n.is_read %}bg-transparent{% else %}bg-accent{% endif %}"></span>
           <span class="min-w-0">
             <span class="block text-sm font-medium text-slate-800">{{ n.title }}</span>
             <span class="block truncate text-sm text-slate-600">{{ n.body }}</span>
@@ -35,7 +35,7 @@
       {% endfor %}
     </ul>
     <div class="flex items-center justify-between gap-2 border-t border-slate-100 px-4 py-3">
-      <a href="{% url 'notifications:list' %}" class="text-sm font-medium text-blue-700 hover:underline">{% translate "View all" %}</a>
+      <a href="{% url 'notifications:list' %}" class="text-sm font-medium text-accent hover:underline">{% translate "View all" %}</a>
       {% if webpush_public_key %}
       <button type="button" hidden data-push-enable data-public-key="{{ webpush_public_key }}"
               data-subscribe-url="{% url 'notifications:push_subscribe' %}"

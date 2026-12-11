@@ -105,6 +105,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'project.context_processors.employee_profile',
                 'project.context_processors.carflow_permissions',
+                'project.navigation.navigation',
                 'notifications.context_processors.notifications',
             ],
         },

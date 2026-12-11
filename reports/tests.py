@@ -453,7 +453,7 @@ class VehicleQRReportTests(TestCase):
         dashboard_response = self.client.get(reverse("reports:dashboard"))
         self.assertEqual(dashboard_response.status_code, 200)
         self.assertContains(dashboard_response, reverse("reports:car_maintenance_report"))
-        self.assertContains(dashboard_response, "Car Maintenance Report")
+        self.assertContains(dashboard_response, "تقرير صيانة المركبة")
 
         report_response = self.client.get(reverse("reports:car_maintenance_report"))
         self.assertEqual(report_response.status_code, 200)

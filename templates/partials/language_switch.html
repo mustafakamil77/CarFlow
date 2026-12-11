@@ -1,12 +1,23 @@
 {% load i18n %}{% get_current_language as LANGUAGE_CODE %}{% get_available_languages as LANGUAGES %}
-<form action="{% url 'set_language' %}" method="post" class="cf-lang-switch">
+<form action="{% url 'set_language' %}" method="post" class="cf-lang-switch{% if variant == 'sidebar' %} w-full{% endif %}">
   {% csrf_token %}
   <input type="hidden" name="next" value="{{ request.get_full_path }}">
-  {% for code, name in LANGUAGES %}{% if code != LANGUAGE_CODE %}
-  <button type="submit" name="language" value="{{ code }}" lang="{{ code }}"
-          class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100"
-          title="{% translate 'Change language' %}">
-    <i class="fa-solid fa-language" aria-hidden="true"></i><span>{{ name }}</span>
+  {% for code, _name in LANGUAGES %}{% if code != LANGUAGE_CODE %}{% get_language_info for code as lang %}{% with name=lang.name_local %}
+  {% if variant == "sidebar" %}
+  <button type="submit" name="language" value="{{ code }}"
+          class="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-[10px] border border-ink-600 px-3 text-sm text-slate-200 hover:bg-white/5">
+    <span class="flex items-center gap-2">{% include "partials/nav_icon.html" with icon="language" cls="h-4 w-4" %}{% translate "Language" %}</span>
+    <span lang="{{ code }}" class="font-semibold">{{ name }}</span>
   </button>
-  {% endif %}{% endfor %}
+  {% elif variant == "compact" %}
+  <button type="submit" name="language" value="{{ code }}" lang="{{ code }}"
+          class="tap-target inline-flex items-center justify-center rounded-[10px] px-2 text-sm font-semibold text-slate-300 hover:bg-white/10 hover:text-white"
+          aria-label="{% blocktranslate %}Change language to {{ name }}{% endblocktranslate %}">{% if code == "ar" %}ع{% else %}{{ code|upper }}{% endif %}</button>
+  {% else %}
+  <button type="submit" name="language" value="{{ code }}"
+          class="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">
+    {% include "partials/nav_icon.html" with icon="language" cls="h-4 w-4" %}<span lang="{{ code }}">{{ name }}</span>
+  </button>
+  {% endif %}
+  {% endwith %}{% endif %}{% endfor %}
 </form>

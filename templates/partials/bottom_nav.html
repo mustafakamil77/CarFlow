@@ -1,0 +1,13 @@
+{% load i18n %}
+<nav class="grid shrink-0 grid-cols-5 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="{% translate 'Quick navigation' %}">
+  {% for item in nav_bottom %}
+  <a href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}
+     class="flex h-16 flex-col items-center justify-center gap-0.5 text-[11px] {% if item.active %}font-semibold text-accent{% else %}text-slate-600{% endif %}">
+    {% include "partials/nav_icon.html" with icon=item.icon cls="h-[22px] w-[22px]" %}<span class="max-w-full truncate px-1">{{ item.short_label }}</span>
+  </a>
+  {% endfor %}
+  <button type="button" data-drawer-open aria-controls="sidebar" aria-expanded="false"
+          class="flex h-16 flex-col items-center justify-center gap-0.5 text-[11px] text-slate-600">
+    {% include "partials/nav_icon.html" with icon="menu" cls="h-[22px] w-[22px]" %}<span>{% translate "More" %}</span>
+  </button>
+</nav>

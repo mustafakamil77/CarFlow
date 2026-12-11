@@ -22,12 +22,14 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["Inter", '"Segoe UI"', "Tahoma", "Arial", "sans-serif"],
+        sans: ['"IBM Plex Sans Arabic"', "system-ui", '"Segoe UI"', "Tahoma", "Arial", "sans-serif"],
       },
       colors: {
-        // Desktop layout
-        sidebar: "#1e293b",
-        main: "#f1f5f9",
+        // App shell (design prototype)
+        ink: { DEFAULT: "#0F1B2D", 600: "#22324A", 400: "#94A3B8" },
+        accent: { DEFAULT: "#1F4FD1", 700: "#173DA6", 100: "#C9D7FB", 50: "#EAF0FF" },
+        sidebar: "#0F1B2D",
+        main: "#F3F5F8",
         // Maintenance mobile app
         brand: { DEFAULT: "#2563eb", 600: "#1d4ed8", 700: "#1e40af" },
         success: "#16a34a",
