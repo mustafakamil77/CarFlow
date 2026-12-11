@@ -813,11 +813,11 @@ msgstr "استمارة"
 msgid "Litres"
 msgstr "اللترات"
 
-#: templates/Registration/login.html:7 templates/Registration/login.html:84
+#: templates/Registration/login.html:7 templates/Registration/login.html:86
 msgid "Log in"
 msgstr "تسجيل الدخول"
 
-#: templates/Registration/login.html:47
+#: templates/Registration/login.html:49
 msgid "Log in to continue."
 msgstr "سجّل الدخول للمتابعة."
 
@@ -914,7 +914,7 @@ msgstr "الاسم"
 msgid "Name, legal name or address"
 msgstr "الاسم أو الاسم القانوني أو العنوان"
 
-#: templates/Registration/login.html:87
+#: templates/Registration/login.html:89
 msgid "Need an account? Ask your system administrator."
 msgstr "ليس لديك حساب؟ تواصل مع مسؤول النظام."
 
@@ -1148,7 +1148,7 @@ msgstr "صفحة %(page)s من %(pages)s"
 msgid "Pages"
 msgstr "الصفحات"
 
-#: templates/Registration/login.html:73
+#: templates/Registration/login.html:75
 msgid "Password"
 msgstr "كلمة المرور"
 
@@ -1477,7 +1477,7 @@ msgstr "رفع"
 msgid "Upload vehicle photo"
 msgstr "رفع صورة المركبة"
 
-#: templates/Registration/login.html:61
+#: templates/Registration/login.html:63
 msgid "Username"
 msgstr "اسم المستخدم"
 
@@ -1561,7 +1561,7 @@ msgstr "انتظر حتى ينتهي ضغط الصورة، ثم أرسل الن�
 msgid "Wash"
 msgstr "غسيل"
 
-#: templates/Registration/login.html:46
+#: templates/Registration/login.html:48
 msgid "Welcome"
 msgstr "أهلاً بك"
 
