@@ -88,9 +88,8 @@ class PendingRequestListView(PendingStaffAccessMixin, ListView):
         if filters["region"]:
             qs = qs.filter(
                 Q(car__region_id=filters["region"])
-                | Q(car__driver_assignments__active=True, car__driver_assignments__region_id=filters["region"])
                 | Q(branch__region_id=filters["region"])
-            ).distinct()
+            )
 
         if filters["q_work"]:
             tokens = [t for t in filters["q_work"].split(" ") if t]

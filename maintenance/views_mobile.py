@@ -15,6 +15,7 @@ from django.views import View
 from django.views.generic import TemplateView
 
 from .models import MaintenanceRequest, MaintenanceActionAudit, MaintenanceImage
+from .services import finish_car_maintenance, start_car_maintenance
 from pending_requests.models import PendingMaintenanceReport, RequestLog
 from pending_requests.utils import send_request_status_notification
 from accounts.permissions import (
@@ -621,13 +622,8 @@ class MaintenanceActionAPI(LoginRequiredMixin, View):
             req.rejection_reason = ""
             req.rejected_by = None
             req.rejected_at = None
-            if req.car_id and req.car:
-                if req.car.status not in {"maintenance", "inactive"}:
-                    if not req.previous_car_status:
-                        req.previous_car_status = req.car.status
-                    req.car.status = "maintenance"
-                    req.car.save(update_fields=["status"])
             req.save()
+            start_car_maintenance(req)
             MaintenanceActionAudit.objects.create(
                 request=req,
                 action="approve",
@@ -655,15 +651,8 @@ class MaintenanceActionAPI(LoginRequiredMixin, View):
             req.rejection_reason = reason
             req.rejected_by = request.user
             req.rejected_at = now
-            if req.car_id and req.car and req.car.status == "maintenance":
-                other_open = req.car.maintenance_requests.exclude(pk=req.pk).exclude(status__in=["completed", "rejected"]).exists()
-                if not other_open:
-                    prev = req.previous_car_status or "available"
-                    if prev == "assigned" and not req.car.assignments.filter(end_date__isnull=True).exists():
-                        prev = "available"
-                    req.car.status = prev
-                    req.car.save(update_fields=["status"])
             req.save()
+            finish_car_maintenance(req)
             MaintenanceActionAudit.objects.create(
                 request=req,
                 action="reject",
@@ -694,14 +683,7 @@ class MaintenanceActionAPI(LoginRequiredMixin, View):
             req.completed_at = now
             req._changed_by = request.user  # not notified about their own action
             req.save()
-            if req.car_id and req.car:
-                other_open = req.car.maintenance_requests.exclude(pk=req.pk).exclude(status__in=["completed", "rejected"]).exists()
-                if not other_open and req.car.status == "maintenance":
-                    prev = req.previous_car_status or "available"
-                    if prev == "assigned" and not req.car.assignments.filter(end_date__isnull=True).exists():
-                        prev = "available"
-                    req.car.status = prev
-                    req.car.save(update_fields=["status"])
+            finish_car_maintenance(req)
             MaintenanceActionAudit.objects.create(
                 request=req,
                 action="complete",
@@ -743,14 +725,8 @@ class MaintenanceActionAPI(LoginRequiredMixin, View):
             req.rejection_reason = ""
             req.rejected_by = None
             req.rejected_at = None
-            if req.car_id and req.car:
-                if req.car.status not in {"maintenance", "inactive"}:
-                    # The status to restore is the current one, not the one
-                    # from before the first time the request was opened.
-                    req.previous_car_status = req.car.status
-                    req.car.status = "maintenance"
-                    req.car.save(update_fields=["status"])
             req.save()
+            start_car_maintenance(req)
             MaintenanceActionAudit.objects.create(
                 request=req,
                 action="reopen",
@@ -806,11 +782,7 @@ class PendingMaintenanceActionAPI(LoginRequiredMixin, View):
                     odometer=pending.car.current_mileage or 0,
                     pending_maintenance_report=pending,
                 )
-                if pending.car.status not in {"maintenance", "inactive"}:
-                    maintenance_request.previous_car_status = pending.car.status
-                    maintenance_request.save(update_fields=["previous_car_status"])
-                    pending.car.status = "maintenance"
-                    pending.car.save(update_fields=["status"])
+                start_car_maintenance(maintenance_request)
             else:
                 maintenance_request = MaintenanceRequest.objects.create(
                     car=None,

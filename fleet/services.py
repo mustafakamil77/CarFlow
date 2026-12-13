@@ -4,6 +4,8 @@ from django.utils import timezone
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext
 
+from maintenance.services import has_open_maintenance
+
 from .models import CarAssignment, CarEvent, CarEventImage, CarEventCondition, CarEventAttachment
 
 
@@ -113,8 +115,7 @@ def return_car(
             if image:
                 CarEventImage.objects.create(event=event, image=image, caption=caption)
 
-    has_open_maintenance = car.maintenance_requests.exclude(status="completed").exists()
-    car.status = "maintenance" if has_open_maintenance else "available"
+    car.status = "maintenance" if has_open_maintenance(car) else "available"
     car.save(update_fields=["status"])
 
     return assignment, event
