@@ -3,8 +3,11 @@ from django.contrib.auth.models import AnonymousUser
 from accounts.permissions import (
     can_access_pending_requests,
     can_view_car_maintenance_reports,
+    has_branch_maintenance_access,
+    has_central_maintenance_access,
     is_fleet_manager,
     is_hr_admin,
+    is_maintenance_only,
     is_maintenance_staff,
 )
 from staff.models import Employee
@@ -27,6 +30,9 @@ def permission_flags(user):
             "is_fleet_manager": is_fleet_manager(user),
             "is_hr_admin": is_hr_admin(user),
             "is_maintenance_staff": is_maintenance_staff(user),
+            "is_maintenance_only": is_maintenance_only(user),
+            "has_central_maintenance_access": has_central_maintenance_access(user),
+            "has_branch_maintenance_access": has_branch_maintenance_access(user),
             "can_access_pending_requests": can_access_pending_requests(user),
             "can_view_car_maintenance_reports": can_view_car_maintenance_reports(user),
         }

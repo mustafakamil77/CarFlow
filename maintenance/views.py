@@ -2,6 +2,7 @@ from django.views.generic import ListView, DetailView, TemplateView
 from django.views.generic.edit import FormView, UpdateView
 from django.shortcuts import redirect, get_object_or_404
 from .models import MaintenanceRequest, MaintenanceImage
+from .services import finish_car_maintenance, start_car_maintenance
 from .forms import MaintenanceRequestForm, MaintenanceImageForm, MaintenanceRequestEditForm, MaintenanceCompleteForm
 from fleet.models import Car
 from django import forms as dj_forms
@@ -11,6 +12,8 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.utils.http import url_has_allowed_host_and_scheme
 
 
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import Q
 from accounts.models import Region, Department
 from django.http import JsonResponse, HttpResponseForbidden
@@ -126,10 +129,7 @@ class MaintenanceRequestListView(CentralMaintenanceAccessMixin, ListView):
             qs = qs.filter(status=filters["effective_status"])
 
         if filters["effective_region"]:
-            qs = qs.filter(
-                Q(car__region_id=filters["effective_region"])
-                | Q(car__driver_assignments__active=True, car__driver_assignments__region_id=filters["effective_region"])
-            ).distinct()
+            qs = qs.filter(car__region_id=filters["effective_region"])
 
         if filters["department"]:
             qs = qs.filter(car__department_id=filters["department"])
@@ -481,13 +481,11 @@ class MaintenanceRequestCreateView(MaintenanceStaffRequiredMixin, FormView):
     def form_valid(self, form):
         instance = form.save(commit=False)
         instance.created_by = self.request.user if self.request.user.is_authenticated else None
-        instance.previous_car_status = instance.car.status
         instance.save()
         images = form.cleaned_data.get("images") or []
         for image in images:
             MaintenanceImage.objects.create(request=instance, image=image)
-        instance.car.status = "maintenance"
-        instance.car.save(update_fields=["status"])
+        start_car_maintenance(instance)
         return redirect("maintenance:request_detail", pk=instance.pk)
 
 
@@ -520,13 +518,11 @@ class MaintenanceRequestCreateForCarView(MaintenanceStaffRequiredMixin, FormView
         instance = form.save(commit=False)
         instance.car = self.car
         instance.created_by = self.request.user if self.request.user.is_authenticated else None
-        instance.previous_car_status = self.car.status
         instance.save()
         images = form.cleaned_data.get("images") or []
         for image in images:
             MaintenanceImage.objects.create(request=instance, image=image)
-        instance.car.status = "maintenance"
-        instance.car.save(update_fields=["status"])
+        start_car_maintenance(instance)
         return redirect("maintenance:request_detail", pk=instance.pk)
 
 class MaintenanceRequestUpdateView(MaintenanceStaffRequiredMixin, UpdateView):
@@ -534,21 +530,41 @@ class MaintenanceRequestUpdateView(MaintenanceStaffRequiredMixin, UpdateView):
     form_class = MaintenanceRequestEditForm
     template_name = "maintenance/request_edit.html"
 
-    def dispatch(self, request, *args, **kwargs):
-        resp = super().dispatch(request, *args, **kwargs)
-        if hasattr(self, "object"):
-            forbidden = _assert_scope_access_for_object(request.user, self.object)
-            if forbidden:
-                return forbidden
-        return resp
+    def get_object(self, queryset=None):
+        # Checked here, before the form is processed, so a request outside
+        # the user's scope is never saved.
+        obj = super().get_object(queryset)
+        if _assert_scope_access_for_object(self.request.user, obj):
+            raise PermissionDenied
+        return obj
 
+    @transaction.atomic
     def form_valid(self, form):
+        req = form.instance
+        status_changed = "status" in form.changed_data
+        if status_changed:
+            self._record_status_change(req)
         response = super().form_valid(form)
+        if status_changed:
+            if req.status in MaintenanceRequest.CLOSED_STATUSES:
+                finish_car_maintenance(req)
+            else:
+                start_car_maintenance(req)
         created_at = form.cleaned_data.get("created_at")
         if created_at:
             MaintenanceRequest.objects.filter(pk=self.object.pk).update(created_at=created_at)
             self.object.created_at = created_at
         return response
+
+    def _record_status_change(self, req):
+        """Fill in who and when, like the approve, reject and complete actions."""
+        now, user = timezone.now(), self.request.user
+        req._changed_by = user  # not notified about their own action
+        req.completed_at = now if req.status == "completed" else None
+        rejected = req.status == "rejected"
+        req.rejected_at, req.rejected_by = (now, user) if rejected else (None, None)
+        if req.status in {"approved", "in_progress"} and not req.approved_at:
+            req.approved_at, req.approved_by = now, user
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -577,14 +593,7 @@ class MaintenanceRequestDeleteView(MaintenanceStaffRequiredMixin, TemplateView):
 
     def post(self, request, *args, **kwargs):
         if self.obj.car_id and self.obj.car:
-            car = self.obj.car
-            previous_status = self.obj.previous_car_status or "available"
-            other_open = car.maintenance_requests.exclude(pk=self.obj.pk).exclude(status="completed").exists()
-            if not other_open and car.status == "maintenance":
-                if previous_status == "assigned" and not car.assignments.filter(end_date__isnull=True).exists():
-                    previous_status = "available"
-                car.status = previous_status
-                car.save(update_fields=["status"])
+            finish_car_maintenance(self.obj)
             self.obj.delete()
             return redirect("maintenance:request_list")
 
@@ -634,18 +643,7 @@ class MaintenanceRequestCompleteView(MaintenanceStaffRequiredMixin, FormView):
         for image in images:
             MaintenanceImage.objects.create(request=req, image=image)
 
-        if not req.car_id:
-            return redirect("maintenance:request_detail", pk=req.pk)
-
-        has_other_open = req.car.maintenance_requests.exclude(pk=req.pk).exclude(status="completed").exists()
-        if has_other_open:
-            return redirect("maintenance:request_detail", pk=req.pk)
-
-        prev = req.previous_car_status or "available"
-        if prev == "assigned" and not req.car.assignments.filter(end_date__isnull=True).exists():
-            prev = "available"
-        req.car.status = prev
-        req.car.save(update_fields=["status"])
+        finish_car_maintenance(req)
         return redirect("maintenance:request_detail", pk=req.pk)
 
 
@@ -670,9 +668,7 @@ class MaintenanceRequestReopenView(MaintenanceStaffRequiredMixin, TemplateView):
         req.completed_at = None
         req.completion_comment = ""
         req.save(update_fields=["status", "completed_at", "completion_comment"])
-        if req.car_id:
-            req.car.status = "maintenance"
-            req.car.save(update_fields=["status"])
+        start_car_maintenance(req)
         return redirect("maintenance:request_detail", pk=req.pk)
 
 
@@ -700,9 +696,7 @@ class MaintenanceRequestCompletionDeleteView(MaintenanceStaffRequiredMixin, Temp
         req.save(update_fields=["status", "completed_at", "completion_comment"])
         if cutoff:
             MaintenanceImage.objects.filter(request=req, created_at__gte=cutoff).delete()
-        if req.car_id:
-            req.car.status = "maintenance"
-            req.car.save(update_fields=["status"])
+        start_car_maintenance(req)
         return redirect("maintenance:request_detail", pk=req.pk)
 
 

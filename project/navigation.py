@@ -69,7 +69,23 @@ FIELD_APPS = (
 
 NOTIFICATIONS = NavItem("notifications", _("Notifications"), "notifications:list", "bell", "notifications")
 
-BOTTOM_KEYS = ("home", "fleet", "maintenance", "pending")
+BOTTOM_KEYS = ("home", "fleet", "maintenance", "branch_maintenance", "pending")
+BOTTOM_SLOTS = 4
+
+
+def _hidden_for(flags):
+    """Items left out for maintenance staff, so they see only their own work."""
+    if not flags["is_maintenance_only"]:
+        return set()
+    hidden = {"branches", "fuel", "reports"}
+    if flags["has_central_maintenance_access"]:
+        # Branch requests stay reachable from the sidebar for who handles them.
+        hidden.add("mobile_branch")
+        if not flags["has_branch_maintenance_access"]:
+            hidden.add("branch_maintenance")
+    else:
+        hidden |= {"maintenance", "mobile_central"}
+    return hidden
 
 
 def _entry(item, active_key):
@@ -92,7 +108,9 @@ def navigation(request):
     from project.context_processors import permission_flags
 
     flags = permission_flags(user)
-    visible = [item for item in SIDEBAR if not item.perm or flags.get(item.perm)]
+    hidden = _hidden_for(flags)
+    visible = [item for item in SIDEBAR if item.key not in hidden and (not item.perm or flags.get(item.perm))]
+    field_apps = [item for item in FIELD_APPS if item.key not in hidden]
 
     match = getattr(request, "resolver_match", None)
     namespace = match.namespace if match else ""
@@ -104,13 +122,15 @@ def navigation(request):
     active_key = current.key if current else None
 
     by_key = {item.key: item for item in visible}
-    bottom = [by_key[key] for key in BOTTOM_KEYS if key in by_key]
-    if len(bottom) < len(BOTTOM_KEYS):
+    # One maintenance list in the bottom bar: cars first, else branches.
+    skip = "branch_maintenance" if "maintenance" in by_key else ""
+    bottom = [by_key[key] for key in BOTTOM_KEYS if key in by_key and key != skip]
+    if len(bottom) < BOTTOM_SLOTS:
         bottom.append(NOTIFICATIONS)
 
     return {
         "nav_sidebar": [_entry(item, active_key) for item in visible],
-        "nav_field_apps": [_entry(item, active_key) for item in FIELD_APPS],
+        "nav_field_apps": [_entry(item, active_key) for item in field_apps],
         "nav_bottom": [_entry(item, active_key) for item in bottom],
         "nav_current": _entry(current, active_key) if current else None,
     }

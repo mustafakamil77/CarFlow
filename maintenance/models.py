@@ -14,6 +14,7 @@ class MaintenanceRequest(models.Model):
         ("completed", _("Completed")),
         ("rejected", _("Rejected")),
     ]
+    CLOSED_STATUSES = ("completed", "rejected")
 
     car = models.ForeignKey(
         "fleet.Car",

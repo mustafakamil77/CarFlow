@@ -165,6 +165,11 @@ def is_fleet_manager(user):
     return bool(_user_group_names(user) & FLEET_MANAGER_GROUPS)
 
 
+def is_maintenance_only(user):
+    """Maintenance staff without a fleet manager role: they get a short menu."""
+    return is_maintenance_staff(user) and not is_fleet_manager(user)
+
+
 def is_hr_admin(user):
     if is_system_admin(user):
         return True
