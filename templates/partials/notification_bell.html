@@ -37,8 +37,7 @@
     <div class="flex items-center justify-between gap-2 border-t border-slate-100 px-4 py-3">
       <a href="{% url 'notifications:list' %}" class="text-sm font-medium text-accent hover:underline">{% translate "View all" %}</a>
       {% if webpush_public_key %}
-      <button type="button" hidden data-push-enable data-public-key="{{ webpush_public_key }}"
-              data-subscribe-url="{% url 'notifications:push_subscribe' %}"
+      <button type="button" hidden data-push-enable
               class="text-xs font-medium text-slate-600 hover:text-slate-900">{% translate "Enable phone notifications" %}</button>
       {% endif %}
     </div>

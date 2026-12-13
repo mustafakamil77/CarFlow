@@ -1,10 +1,11 @@
-{% load static %}<!DOCTYPE html>
+{% load static i18n %}<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
     <title>{% block page_title %}الصيانة{% endblock %}</title>
     {% include "partials/pwa_head.html" %}
+    <meta name="csrf-token" content="{{ csrf_token }}">
     <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
     <style>
@@ -24,6 +25,7 @@
     <div id="app" class="min-h-screen flex flex-col max-w-2xl mx-auto bg-slate-50">
         {% block top_bar %}{% endblock %}
         <main class="flex-1 flex flex-col pb-20 safe-bottom">
+            <div class="px-3 [&>*]:mb-0 [&>*]:mt-3">{% language "ar" %}{% include "partials/push_card.html" %}{% endlanguage %}</div>
             {% block content %}{% endblock %}
         </main>
         {% block bottom_nav %}{% endblock %}
@@ -80,6 +82,7 @@
             });
         }
     </script>
+    <script src="{% static 'js/notifications.js' %}" defer></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

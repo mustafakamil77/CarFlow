@@ -1,0 +1,19 @@
+{% load i18n %}
+{# Shown by notifications.js when this device does not receive notifications yet. #}
+{% if webpush_public_key %}
+<div data-push-card hidden data-public-key="{{ webpush_public_key }}" data-subscribe-url="{% url 'notifications:push_subscribe' %}" data-user="{{ request.user.pk }}"
+     class="mb-4 flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3">
+  {% include "partials/nav_icon.html" with icon="bell" cls="h-6 w-6 text-amber-700" %}
+  <div class="flex min-w-0 flex-1 flex-col" role="status">
+    <span class="text-sm font-semibold">{% translate "Notifications are off on this device" %}</span>
+    <span class="text-xs text-slate-700">
+      <span data-push-text="ask" hidden>{% translate "Turn them on to hear about requests even when CarFlow is closed." %}</span>
+      <span data-push-text="denied" hidden>{% translate "The browser blocks them. Allow notifications for this site in the browser settings, then reload the page." %}</span>
+      <span data-push-text="ios" hidden>{% translate "On iPhone, open the Share menu, choose Add to Home Screen, then open CarFlow from its icon." %}</span>
+      <span data-push-text="error" hidden>{% translate "They could not be turned on. Check the connection and try again." %}</span>
+    </span>
+  </div>
+  <button type="button" data-push-enable hidden class="h-11 shrink-0 rounded-[10px] bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-50">{% translate "Turn on" %}</button>
+  <button type="button" data-push-dismiss class="tap-target inline-flex shrink-0 items-center justify-center rounded-[10px] text-slate-500 hover:bg-white" aria-label="{% translate 'Not now' %}">{% include "partials/nav_icon.html" with icon="close" cls="h-4 w-4" %}</button>
+</div>
+{% endif %}

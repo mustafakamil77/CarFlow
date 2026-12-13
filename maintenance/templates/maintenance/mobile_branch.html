@@ -1,4 +1,4 @@
-{% extends "maintenance/mobile_base.html" %}{% load static %}
+{% extends "maintenance/mobile_base.html" %}{% load static i18n %}
 {% block page_title %}صيانة الفروع{% endblock %}
 
 {% block top_bar %}
@@ -13,9 +13,12 @@
                 <div class="text-xs text-muted truncate">{{ user_name|default:"" }}</div>
             </div>
         </div>
+        <div class="flex shrink-0 items-center gap-1">
         <a href="{% url 'maintenance:branch_request_list' %}" class="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-500" aria-label="القائمة الكاملة">
             <i class="fa-solid fa-table-list text-sm"></i>
         </a>
+        <div class="text-slate-600">{% language "ar" %}{% include "partials/notification_bell.html" %}{% endlanguage %}</div>
+        </div>
     </div>
     <div class="px-4 pb-3">
         <div class="relative">
