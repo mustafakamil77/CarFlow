@@ -156,11 +156,11 @@ class MaintenanceRequest(models.Model):
 
 class MaintenanceActionAudit(models.Model):
     ACTION_CHOICES = [
-        ("approve", "Approve"),
-        ("reject", "Reject"),
-        ("start", "Start Progress"),
-        ("complete", "Complete"),
-        ("reopen", "Reopen"),
+        ("approve", _("Approve")),
+        ("reject", _("Reject")),
+        ("start", _("Start Progress")),
+        ("complete", _("Complete")),
+        ("reopen", _("Reopen")),
     ]
 
     request = models.ForeignKey(

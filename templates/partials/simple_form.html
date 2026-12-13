@@ -1,6 +1,6 @@
-{% load i18n %}{# A one-card form page body.
+{% load i18n %}{% comment %}A one-card form page body.
    Expects: form, title, cancel_url. Optional: subtitle, submit_label, multipart, danger,
-   car (shows the vehicle above the form), current_file_url (link to the file already stored). #}
+   car (shows the vehicle above the form), current_file_url (link to the file already stored).{% endcomment %}
 <div class="mx-auto flex max-w-3xl flex-col gap-5">
   <header class="flex flex-col gap-1">
     {% if car %}<nav aria-label="{% translate 'Breadcrumb' %}" class="text-sm text-slate-600"><a href="{% url 'fleet:car_list' %}" class="cf-link">{% translate "Vehicles" %}</a> <span aria-hidden="true">/</span> <a href="{% url 'fleet:car_detail' car.pk %}" class="cf-link">{{ car.plate_number }}</a></nav>{% endif %}

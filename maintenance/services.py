@@ -1,10 +1,75 @@
-"""Keeps a car's status in step with its maintenance requests.
+"""What happens when a maintenance request changes state.
 
 Every screen that opens or closes a request (desktop pages and mobile app)
-goes through these two functions.
+goes through here, so the car's status, the QR report behind the request and
+the action log always agree with the request.
 """
 
-from .models import MaintenanceRequest
+from django.db import transaction
+from django.utils import timezone
+
+from .models import MaintenanceActionAudit, MaintenanceRequest
+
+# action -> (statuses it may start from, resulting status)
+ACTIONS = {
+    "approve": ({"new", "rejected"}, "in_progress"),
+    "reject": ({"new", "approved", "in_progress"}, "rejected"),
+    "start": ({"approved"}, "in_progress"),
+    "complete": ({"approved", "in_progress"}, "completed"),
+    "reopen": ({"completed", "rejected"}, "in_progress"),
+}
+
+
+def can_do(request, action):
+    return request.status in ACTIONS[action][0]
+
+
+@transaction.atomic
+def perform_action(request, action, user, *, notes="", at=None, status=None):
+    """Apply an action and record who did it and when.
+
+    ``notes`` is the rejection reason or the completion comment, ``at`` the
+    completion time, ``status`` overrides the resulting status. Callers check
+    ``can_do`` first where the action is offered as a button.
+    """
+    now = timezone.now()
+    previous_status = request.status
+    request.status = status or ACTIONS[action][1]
+
+    if action == "approve":
+        request.approved_by, request.approved_at = user, now
+    rejected = action == "reject"
+    request.rejection_reason = notes if rejected else ""
+    request.rejected_by, request.rejected_at = (user, now) if rejected else (None, None)
+    completed = action == "complete"
+    request.completion_comment = notes if completed else ""
+    request.completed_at = (at or now) if completed else None
+
+    request._changed_by = user  # not notified about their own action
+    request.save()
+    if request.status in MaintenanceRequest.CLOSED_STATUSES:
+        finish_car_maintenance(request)
+    else:
+        start_car_maintenance(request)
+
+    MaintenanceActionAudit.objects.create(
+        request=request,
+        action=action,
+        performed_by=user,
+        performed_at=now,
+        previous_status=previous_status,
+        new_status=request.status,
+        notes=notes,
+    )
+
+    report = request.pending_maintenance_report
+    if report is not None and action == "approve":
+        report.status, report.approved_by, report.approved_at = "approved", user, now
+        report.save(update_fields=["status", "approved_by", "approved_at"])
+    elif report is not None and rejected:
+        report.status, report.rejection_reason = "rejected", notes
+        report.rejected_by, report.rejected_at = user, now
+        report.save(update_fields=["status", "rejection_reason", "rejected_by", "rejected_at"])
 
 
 def has_open_maintenance(car, *, exclude=None):

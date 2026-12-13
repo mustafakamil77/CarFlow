@@ -11,6 +11,8 @@ from .views import (
     MaintenanceRequestDeleteView,
     MaintenanceRequestCompleteView,
     MaintenanceRequestReopenView,
+    MaintenanceRequestApproveView,
+    MaintenanceRequestRejectView,
     MaintenanceRequestCompletionDeleteView,
     MaintenanceImageDeleteView,
 )
@@ -34,6 +36,8 @@ urlpatterns = [
     path("requests/<int:pk>/report/", MaintenanceRequestReportView.as_view(), name="request_report"),
     path("requests/<int:pk>/edit/", MaintenanceRequestUpdateView.as_view(), name="request_edit"),
     path("requests/<int:pk>/delete/", MaintenanceRequestDeleteView.as_view(), name="request_delete"),
+    path("requests/<int:pk>/approve/", MaintenanceRequestApproveView.as_view(), name="request_approve"),
+    path("requests/<int:pk>/reject/", MaintenanceRequestRejectView.as_view(), name="request_reject"),
     path("requests/<int:pk>/complete/", MaintenanceRequestCompleteView.as_view(), name="request_complete"),
     path("requests/<int:pk>/reopen/", MaintenanceRequestReopenView.as_view(), name="request_reopen"),
     path("requests/<int:pk>/completion/delete/", MaintenanceRequestCompletionDeleteView.as_view(), name="request_completion_delete"),

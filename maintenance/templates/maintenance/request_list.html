@@ -1,151 +1,59 @@
 {% extends "base.html" %}
+{% load static i18n %}
 {% block content %}
-<div class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 custom-scrollbar">
-  <section class="bg-white rounded-lg shadow border border-gray-200 p-4 sm:p-5 mb-6">
-    <div class="flex flex-col xl:flex-row gap-4 xl:items-end justify-between">
-      <form id="filters-form" method="get" class="flex flex-col gap-4 flex-1">
-        <div class="flex flex-col lg:flex-row gap-3 lg:items-end lg:flex-nowrap">
-          <div class="w-full lg:flex-1 min-w-[280px]">
-            <label class="text-xs font-medium text-gray-500 mb-1 ml-1 block" for="q">بحث</label>
-            <div class="relative">
-              <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-                <svg aria-hidden="true" class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
-              </div>
-              <input id="q" class="block w-full p-2.5 pl-10 text-sm text-gray-900 border border-gray-300 rounded-lg bg-white focus:ring-blue-500 focus:border-blue-500 shadow-sm" name="q" value="{{ request.GET.q }}" placeholder="مثال: منتهي الدمام / تسريب زيت / 123" type="text">
-            </div>
-            
-          </div>
-          <div class="w-full lg:w-56">
-            <label class="text-xs font-medium text-gray-500 mb-1 ml-1 block" for="department-filter">القسم</label>
-            <select class="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 shadow-sm" id="department-filter" name="department">
-              <option value="">كل الأقسام</option>
-              {% for d in departments %}
-                <option value="{{ d.pk }}" {% if effective_department == d.pk|stringformat:"s" %}selected{% endif %}>{{ d }}</option>
-              {% endfor %}
-            </select>
-          </div>
-          <div class="w-full lg:w-56">
-            <label class="text-xs font-medium text-gray-500 mb-1 ml-1 block" for="status-filter">الحالة</label>
-            <select class="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 shadow-sm" id="status-filter" name="status">
-              <option value="">كل الحالات</option>
-              <option value="new" {% if effective_status == 'new' %}selected{% endif %}>جديد</option>
-              <option value="approved" {% if effective_status == 'approved' %}selected{% endif %}>معتمد</option>
-              <option value="in_progress" {% if effective_status == 'in_progress' %}selected{% endif %}>قيد التنفيذ</option>
-              <option value="completed" {% if effective_status == 'completed' %}selected{% endif %}>منتهي</option>
-            </select>
-          </div>
-          <div class="w-full lg:w-56">
-            <label class="text-xs font-medium text-gray-500 mb-1 ml-1 block" for="region-filter">المنطقة</label>
-            <select class="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 shadow-sm" id="region-filter" name="region">
-              <option value="">كل المناطق</option>
-              {% for r in regions %}
-                <option value="{{ r.pk }}" {% if effective_region == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>
-              {% endfor %}
-            </select>
-          </div>
-          <div class="w-full lg:w-auto">
-            <label class="text-xs font-medium text-gray-500 mb-1 ml-1 block">&nbsp;</label>
-            <label class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-700 select-none">
-              <input id="include-completed" type="checkbox" name="include_completed" value="1" {% if include_completed %}checked{% endif %} class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-              عرض المنتهية
-            </label>
-          </div>
-          <div class="flex items-end gap-2">
-            <button type="submit" class="text-white bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 focus:outline-none shadow-sm transition-colors">تطبيق</button>
-            <a href="{% url 'maintenance:request_list' %}" class="text-gray-700 bg-gray-100 hover:bg-gray-200 focus:ring-4 focus:ring-gray-300 font-medium rounded-lg text-sm px-5 py-2.5 focus:outline-none shadow-sm transition-colors border border-gray-300 flex items-center justify-center">مسح</a>
-          </div>
-        </div>
-      </form>
+<div class="mx-auto flex max-w-7xl flex-col gap-5">
+  <header class="flex flex-wrap items-end justify-between gap-3">
+    <div class="flex flex-col gap-1">
+      <h1 class="text-2xl font-bold">{% if target == "car" %}{% translate "Vehicle maintenance requests" %}{% else %}{% translate "Branch maintenance requests" %}{% endif %}</h1>
+      <p class="text-sm text-slate-600">{% translate "Results:" %} <span id="request-count" class="font-semibold text-slate-900">{{ paginator.count }}</span></p>
+    </div>
+    {% if target == "car" %}
+    <a href="{% url 'maintenance:request_create' %}" class="cf-btn cf-btn-primary">
+      <svg aria-hidden="true" class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>{% translate "New maintenance request" %}</a>
+    {% endif %}
+  </header>
 
-      <div class="flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-end">
-        <div class="text-xs text-gray-500">
-          <span class="inline-flex items-center gap-2 rounded-full bg-gray-50 px-3 py-1 border border-gray-200">
-            <span class="h-2 w-2 rounded-full bg-gray-400"></span>
-            <span id="results-count">{{ page_obj.paginator.count }}</span> نتيجة
-          </span>
-        </div>
-        <a href="{% url 'maintenance:request_create' %}" class="text-white bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 focus:outline-none shadow-sm flex-shrink-0">إنشاء طلب صيانة</a>
+  <form method="get" class="cf-card flex flex-col gap-3 p-4" data-live-filter data-results="#request-results" data-count="#request-count">
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-[1fr_11rem_11rem_11rem]">
+      <div class="col-span-2 flex flex-col gap-1.5 lg:col-span-1">
+        <label class="cf-label" for="q">{% translate "Search" %}</label>
+        <input id="q" name="q" type="search" value="{{ request.GET.q|default:'' }}" class="cf-input" placeholder="{% if target == 'car' %}{% translate 'Plate, problem or request number' %}{% else %}{% translate 'Branch, problem or request number' %}{% endif %}">
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="cf-label" for="status">{% translate "Status" %}</label>
+        <select id="status" name="status" class="cf-input">
+          <option value="">{% translate "All" %}</option>
+          {% for value, label in status_options %}<option value="{{ value }}"{% if value == request.GET.status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="cf-label" for="region">{% translate "Region" %}</label>
+        <select id="region" name="region" class="cf-input">
+          <option value="">{% translate "All" %}</option>
+          {% for r in regions %}<option value="{{ r.pk }}"{% if r.pk|stringformat:"s" == request.GET.region %} selected{% endif %}>{{ r.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-span-2 flex flex-col gap-1.5 lg:col-span-1">
+        <label class="cf-label" for="department">{% translate "Department" %}</label>
+        <select id="department" name="department" class="cf-input">
+          <option value="">{% translate "All" %}</option>
+          {% for d in departments %}<option value="{{ d.pk }}"{% if d.pk|stringformat:"s" == request.GET.department %} selected{% endif %}>{{ d }}</option>{% endfor %}
+        </select>
       </div>
     </div>
-  </section>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <label class="flex min-h-[44px] items-center gap-2.5 text-sm"><input type="checkbox" name="include_completed" value="1" class="cf-check"{% if filters.include_completed %} checked{% endif %}>{% translate "Show completed requests" %}</label>
+      <div class="flex gap-2">
+        <button type="button" class="cf-btn cf-btn-secondary" data-filter-reset>{% translate "Clear" %}</button>
+        <button type="submit" class="cf-btn cf-btn-primary">{% translate "Apply" %}</button>
+      </div>
+    </div>
+  </form>
 
-  <div id="results">
+  <div id="request-results" class="flex flex-col gap-4" aria-live="polite">
     {% include "maintenance/_request_list_results.html" %}
   </div>
 </div>
-
-<script>
-  (function () {
-    const form = document.getElementById("filters-form");
-    const results = document.getElementById("results");
-    const countEl = document.getElementById("results-count");
-    let debounceTimer = null;
-    let inFlight = null;
-
-    function buildUrlFromForm(extraParams) {
-      const url = new URL(window.location.href);
-      url.search = "";
-      const params = new URLSearchParams(new FormData(form));
-      params.delete("page");
-      for (const [k, v] of Object.entries(extraParams || {})) {
-        params.set(k, v);
-      }
-      url.search = params.toString();
-      return url;
-    }
-
-    async function refresh(extraParams) {
-      const url = buildUrlFromForm(Object.assign({ ajax: "1" }, extraParams || {}));
-
-      if (inFlight) {
-        inFlight.abort();
-      }
-      inFlight = new AbortController();
-
-      const resp = await fetch(url.toString(), {
-        method: "GET",
-        credentials: "same-origin",
-        headers: { "X-Requested-With": "XMLHttpRequest" },
-        signal: inFlight.signal,
-      });
-
-      if (!resp.ok) return;
-      const data = await resp.json();
-
-      results.innerHTML = data.html;
-      countEl.textContent = data.count ?? "";
-
-      const cleanUrl = buildUrlFromForm(extraParams || {});
-      window.history.replaceState({}, "", cleanUrl.toString());
-    }
-
-    function onFilterChange() {
-      if (debounceTimer) window.clearTimeout(debounceTimer);
-      debounceTimer = window.setTimeout(() => refresh({}), 350);
-    }
-
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      refresh({});
-    });
-
-    form.addEventListener("change", function () {
-      refresh({});
-    });
-
-    const q = form.querySelector("#q");
-    if (q) {
-      q.addEventListener("input", onFilterChange);
-    }
-
-    results.addEventListener("click", function (e) {
-      const link = e.target.closest("a[data-page-link]");
-      if (!link) return;
-      e.preventDefault();
-      const url = new URL(link.href, window.location.origin);
-      const page = url.searchParams.get("page") || "1";
-      refresh({ page });
-    });
-  })();
-</script>
 {% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/live_filters.js' %}" defer></script>{% endblock %}

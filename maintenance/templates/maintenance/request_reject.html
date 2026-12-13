@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block content %}
+{% translate "Reject request" as title %}
+{% translate "Reject" as submit_label %}
+{% include "partials/simple_form.html" with danger=True %}
+{% endblock %}

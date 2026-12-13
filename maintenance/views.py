@@ -1,456 +1,270 @@
-from django.views.generic import ListView, DetailView, TemplateView
-from django.views.generic.edit import FormView, UpdateView
-from django.shortcuts import redirect, get_object_or_404
-from .models import MaintenanceRequest, MaintenanceImage
-from .services import finish_car_maintenance, start_car_maintenance
-from .forms import MaintenanceRequestForm, MaintenanceImageForm, MaintenanceRequestEditForm, MaintenanceCompleteForm
-from fleet.models import Car
 from django import forms as dj_forms
-from django.utils import timezone
-from django.urls import reverse_lazy
-from django.contrib.auth.mixins import LoginRequiredMixin
-from django.utils.http import url_has_allowed_host_and_scheme
-
-
-from django.core.exceptions import PermissionDenied
+from django.contrib import messages
 from django.db import transaction
 from django.db.models import Q
-from accounts.models import Region, Department
-from django.http import JsonResponse, HttpResponseForbidden
+from django.http import HttpResponseForbidden, JsonResponse
+from django.shortcuts import get_object_or_404, redirect
 from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils.functional import cached_property
+from django.utils.translation import gettext as _
+from django.views import View
+from django.views.generic import DetailView, ListView, TemplateView
+from django.views.generic.edit import FormView, UpdateView
+
+from accounts.models import Department, Region
 from accounts.permissions import (
-    MaintenanceStaffRequiredMixin,
-    CentralMaintenanceAccessMixin,
     BranchMaintenanceAccessMixin,
+    CentralMaintenanceAccessMixin,
     MaintenanceRequestViewAccessMixin,
-    is_central_only_scope,
+    MaintenanceStaffRequiredMixin,
     is_branch_only_scope,
+    is_central_only_scope,
+    is_maintenance_staff,
+)
+from fleet.models import Car, CarAssignment
+
+from .forms import (
+    MaintenanceCompleteForm,
+    MaintenanceImageForm,
+    MaintenanceRejectForm,
+    MaintenanceRequestEditForm,
+    MaintenanceRequestForm,
+)
+from .models import MaintenanceImage, MaintenanceRequest
+from .services import can_do, finish_car_maintenance, perform_action, start_car_maintenance
+
+
+def _in_scope(user, req):
+    """Central-only staff act on vehicle requests, branch-only staff on
+    branch requests; everyone else on both."""
+    if is_central_only_scope(user):
+        return bool(req.car_id)
+    if is_branch_only_scope(user):
+        return bool(req.branch_id)
+    return True
+
+
+def _display_name(user):
+    return user.get_full_name() or user.get_username()
+
+
+# --- Lists ------------------------------------------------------------------
+
+# Words typed in the search box that select a status instead of being searched.
+STATUS_PHRASES = (
+    ("قيد التنفيذ", "in_progress"),
+    ("قيدالمتابعة", "in_progress"),
+    ("in progress", "in_progress"),
+    ("in_progress", "in_progress"),
+    ("منتهي", "completed"),
+    ("مكتمل", "completed"),
+    ("completed", "completed"),
+    ("جديد", "new"),
+    ("new", "new"),
+    ("معتمد", "approved"),
+    ("approved", "approved"),
+    ("مرفوض", "rejected"),
+    ("rejected", "rejected"),
 )
 
 
-def _assert_scope_access_for_object(user, req):
-    """For scoped-only users, verify the request object belongs to their scope.
+class RequestListView(ListView):
+    """Shared list of vehicle or branch requests; subclasses set ``target``."""
 
-    Returns None if access is allowed, or an HttpResponseForbidden if not.
-    """
-    if req is None:
-        return None
-    if is_central_only_scope(user) and not req.car_id:
-        return HttpResponseForbidden(
-            "Access denied: central maintenance accounts cannot act on branch maintenance requests."
-        )
-    if is_branch_only_scope(user) and not req.branch_id:
-        return HttpResponseForbidden(
-            "Access denied: branch maintenance accounts cannot act on central car maintenance requests."
-        )
-    return None
-
-
-class MaintenanceRequestListView(CentralMaintenanceAccessMixin, ListView):
     model = MaintenanceRequest
     paginate_by = 20
     template_name = "maintenance/request_list.html"
+    target = ""  # "car" or "branch"
 
-    def _parse_filters(self):
-        q_raw = (self.request.GET.get("q") or "").strip()
-        status_param = (self.request.GET.get("status") or "").strip()
-        region_param = (self.request.GET.get("region") or "").strip()
-        department_param = (self.request.GET.get("department") or "").strip()
-        include_completed = (self.request.GET.get("include_completed") or "").strip().lower() in {"1", "true", "yes", "on"}
+    def search(self, token):
+        raise NotImplementedError
 
-        q_work = q_raw
-        q_lower = q_raw.lower()
+    @cached_property
+    def filters(self):
+        get = self.request.GET
+        q = (get.get("q") or "").strip()
+        status = (get.get("status") or "").strip()
+        region = (get.get("region") or "").strip()
 
-        derived_status = ""
-        derived_region_id = ""
-
-        if not status_param and q_lower:
-            status_phrases = [
-                ("قيد التنفيذ", "in_progress"),
-                ("قيدالمتابعة", "in_progress"),
-                ("in progress", "in_progress"),
-                ("in_progress", "in_progress"),
-                ("منتهي", "completed"),
-                ("مكتمل", "completed"),
-                ("completed", "completed"),
-                ("جديد", "new"),
-                ("new", "new"),
-                ("معتمد", "approved"),
-                ("approved", "approved"),
-            ]
-            for phrase, code in status_phrases:
-                if phrase in q_lower:
-                    derived_status = code
-                    q_work = q_work.replace(phrase, " ")
-                    q_lower = q_work.lower()
+        if not status:
+            for phrase, code in STATUS_PHRASES:
+                if phrase in q.lower():
+                    status = code
+                    q = _without(q, phrase)
                     break
+        if not region and q:
+            matches = [r for r in Region.objects.all() if r.name.strip() and r.name.strip().lower() in q.lower()]
+            if matches:
+                best = max(matches, key=lambda r: len(r.name.strip()))
+                region = str(best.pk)
+                q = _without(q, best.name.strip())
 
-        if not region_param and q_lower:
-            regions = list(Region.objects.all())
-            region_matches = []
-            for r in regions:
-                name = (r.name or "").strip()
-                if not name:
-                    continue
-                if name.lower() in q_lower:
-                    region_matches.append((len(name), r.pk, name))
-            if region_matches:
-                region_matches.sort(reverse=True)
-                derived_region_id = str(region_matches[0][1])
-                q_work = q_work.replace(region_matches[0][2], " ")
-                q_lower = q_work.lower()
-
-        effective_status = status_param or derived_status
-        effective_region = region_param or derived_region_id
-
-        q_work = " ".join(q_work.split())
-
+        department = (get.get("department") or "").strip()
         return {
-            "q_raw": q_raw,
-            "q_work": q_work,
-            "effective_status": effective_status,
-            "effective_region": effective_region,
-            "department": department_param,
-            "include_completed": include_completed,
+            "tokens": q.split(),
+            "status": status,
+            "region": region if region.isdigit() else "",
+            "department": department if department.isdigit() else "",
+            "include_completed": get.get("include_completed") == "1",
         }
 
-    def _build_queryset(self, *, apply_default_completed_exclusion: bool):
+    def get_queryset(self):
+        target, filters = self.target, self.filters
         qs = (
-            super()
-            .get_queryset()
-            .filter(car__isnull=False)
-            .select_related("car", "car__region", "car__department", "created_by")
+            MaintenanceRequest.objects.filter(**{f"{target}__isnull": False})
+            .select_related(target, f"{target}__region", f"{target}__department", "created_by")
             .order_by("-created_at")
         )
-
-        filters = self._parse_filters()
-
-        if filters["effective_status"]:
-            qs = qs.filter(status=filters["effective_status"])
-
-        if filters["effective_region"]:
-            qs = qs.filter(car__region_id=filters["effective_region"])
-
-        if filters["department"]:
-            qs = qs.filter(car__department_id=filters["department"])
-
-        if filters["q_work"]:
-            tokens = [t for t in filters["q_work"].split(" ") if t]
-            for token in tokens:
-                if token.isdigit():
-                    qs = qs.filter(Q(pk=int(token)) | Q(car__plate_number__icontains=token))
-                    continue
-                qs = qs.filter(
-                    Q(title__icontains=token)
-                    | Q(car__plate_number__icontains=token)
-                    | Q(description__icontains=token)
-                )
-
-        if apply_default_completed_exclusion and (not filters["effective_status"]) and (not filters["include_completed"]):
+        if filters["status"]:
+            qs = qs.filter(status=filters["status"])
+        elif not filters["include_completed"]:
             qs = qs.exclude(status="completed")
-
+        if filters["region"]:
+            qs = qs.filter(**{f"{target}__region_id": filters["region"]})
+        if filters["department"]:
+            qs = qs.filter(**{f"{target}__department_id": filters["department"]})
+        for token in filters["tokens"]:
+            qs = qs.filter(self.search(token))
         return qs
-
-    def get_queryset(self):
-        return self._build_queryset(apply_default_completed_exclusion=True)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        filters = self._parse_filters()
+        query = self.request.GET.copy()
+        for key in ("page", "ajax"):
+            query.pop(key, None)
+        context.update(
+            target=self.target,
+            filters=self.filters,
+            status_options=MaintenanceRequest.STATUS_CHOICES,
+            regions=Region.objects.all(),
+            departments=Department.objects.filter(is_active=True).order_by("name_ar"),
+            qs_without_page=query.urlencode(),
+        )
+        drivers = self.current_drivers(context["object_list"])
+        for req in context["object_list"]:
+            req.days = req.get_days_in_maintenance()
+            req.requester = drivers.get(req.car_id) or (_display_name(req.created_by) if req.created_by else "")
+        return context
 
-        context["regions"] = Region.objects.all()
-        context["departments"] = Department.objects.filter(is_active=True).order_by("name_ar")
-        context["effective_status"] = filters["effective_status"]
-        context["effective_region"] = filters["effective_region"]
-        context["effective_department"] = filters["department"]
-        context["include_completed"] = filters["include_completed"]
+    def current_drivers(self, requests):
+        return {}
 
-        get_params = self.request.GET.copy()
-        if "page" in get_params:
-            get_params.pop("page")
-        context["querystring"] = get_params.urlencode()
+    def render_to_response(self, context, **response_kwargs):
+        if self.request.GET.get("ajax") == "1":
+            html = render_to_string("maintenance/_request_list_results.html", context, request=self.request)
+            return JsonResponse({"html": html, "count": context["paginator"].count})
+        return super().render_to_response(context, **response_kwargs)
 
-        completed_hidden = (not filters["effective_status"]) and (not filters["include_completed"])
-        context["completed_hidden"] = completed_hidden
-        if completed_hidden:
-            base_qs = self._build_queryset(apply_default_completed_exclusion=False)
-            context["hidden_completed_count"] = base_qs.filter(status="completed").count()
-        else:
-            context["hidden_completed_count"] = 0
 
-        object_list = list(context["object_list"])
+def _without(text, phrase):
+    start = text.lower().index(phrase.lower())
+    return f"{text[:start]} {text[start + len(phrase):]}"
 
-        from fleet.models import CarAssignment
 
-        car_ids = [r.car_id for r in object_list if r.car_id]
+class MaintenanceRequestListView(CentralMaintenanceAccessMixin, RequestListView):
+    target = "car"
+
+    def search(self, token):
+        match = Q(car__plate_number__icontains=token)
+        if token.isdecimal():
+            return match | Q(pk=int(token))
+        return match | Q(title__icontains=token) | Q(description__icontains=token)
+
+    def current_drivers(self, requests):
+        """The driver holding each car now, as the person to call."""
         assignments = (
-            CarAssignment.objects.filter(car_id__in=car_ids, end_date__isnull=True)
-            .select_related("driver__user", "car__region")
-            .order_by("-start_date")
+            CarAssignment.objects.filter(car_id__in=[r.car_id for r in requests], end_date__isnull=True)
+            .select_related("driver__user")
+            .order_by("start_date")
         )
-        assignment_by_car_id = {}
-        for a in assignments:
-            if a.car_id not in assignment_by_car_id:
-                assignment_by_car_id[a.car_id] = a
-
-        requests_with_days = []
-        for req in object_list:
-            days_count = req.get_days_in_maintenance()
-            assignment = assignment_by_car_id.get(req.car_id)
-            driver = assignment.driver if assignment else None
-
-            if driver and driver.user:
-                requester_name = driver.user.get_full_name() or driver.user.username
-            elif driver:
-                requester_name = f"{driver.first_name} {driver.last_name}".strip() or "-"
-            elif req.created_by:
-                requester_name = req.created_by.get_full_name() or req.created_by.get_username()
-            else:
-                requester_name = "-"
-
-            requests_with_days.append({
-                "object": req,
-                "days_count": days_count,
-                "requester_name": requester_name,
-                "region": assignment.region if assignment and assignment.region else req.car.region,
-                "department": req.car.department,
-            })
-        context["requests_with_days"] = requests_with_days
-        return context
-
-    def render_to_response(self, context, **response_kwargs):
-        if (self.request.GET.get("ajax") or "").strip() == "1":
-            html = render_to_string("maintenance/_request_list_results.html", context=context, request=self.request)
-            return JsonResponse(
-                {
-                    "html": html,
-                    "count": context["page_obj"].paginator.count,
-                    "completed_hidden": bool(context.get("completed_hidden")),
-                    "hidden_completed_count": int(context.get("hidden_completed_count") or 0),
-                }
-            )
-        return super().render_to_response(context, **response_kwargs)
+        return {a.car_id: str(a.driver) for a in assignments if a.driver}
 
 
-class BranchMaintenanceRequestListView(BranchMaintenanceAccessMixin, ListView):
-    model = MaintenanceRequest
-    paginate_by = 20
-    template_name = "maintenance/branch_request_list.html"
+class BranchMaintenanceRequestListView(BranchMaintenanceAccessMixin, RequestListView):
+    target = "branch"
 
-    def _parse_filters(self):
-        q_raw = (self.request.GET.get("q") or "").strip()
-        status_param = (self.request.GET.get("status") or "").strip()
-        region_param = (self.request.GET.get("region") or "").strip()
-        department_param = (self.request.GET.get("department") or "").strip()
-        include_completed = (self.request.GET.get("include_completed") or "").strip().lower() in {"1", "true", "yes", "on"}
-
-        q_work = q_raw
-        q_lower = q_raw.lower()
-
-        derived_status = ""
-        derived_region_id = ""
-
-        if not status_param and q_lower:
-            status_phrases = [
-                ("قيد التنفيذ", "in_progress"),
-                ("قيدالمتابعة", "in_progress"),
-                ("in progress", "in_progress"),
-                ("in_progress", "in_progress"),
-                ("منتهي", "completed"),
-                ("مكتمل", "completed"),
-                ("completed", "completed"),
-                ("جديد", "new"),
-                ("new", "new"),
-                ("معتمد", "approved"),
-                ("approved", "approved"),
-            ]
-            for phrase, code in status_phrases:
-                if phrase in q_lower:
-                    derived_status = code
-                    q_work = q_work.replace(phrase, " ")
-                    q_lower = q_work.lower()
-                    break
-
-        if not region_param and q_lower:
-            regions = list(Region.objects.all())
-            region_matches = []
-            for r in regions:
-                name = (r.name or "").strip()
-                if not name:
-                    continue
-                if name.lower() in q_lower:
-                    region_matches.append((len(name), r.pk, name))
-            if region_matches:
-                region_matches.sort(reverse=True)
-                derived_region_id = str(region_matches[0][1])
-                q_work = q_work.replace(region_matches[0][2], " ")
-                q_lower = q_work.lower()
-
-        effective_status = status_param or derived_status
-        effective_region = region_param or derived_region_id
-
-        q_work = " ".join(q_work.split())
-
-        return {
-            "q_raw": q_raw,
-            "q_work": q_work,
-            "effective_status": effective_status,
-            "effective_region": effective_region,
-            "department": department_param,
-            "include_completed": include_completed,
-        }
-
-    def _build_queryset(self, *, apply_default_completed_exclusion: bool):
-        qs = (
-            super()
-            .get_queryset()
-            .filter(branch__isnull=False)
-            .select_related("branch", "branch__region", "branch__department", "created_by")
-            .order_by("-created_at")
+    def search(self, token):
+        if token.isdecimal():
+            return Q(pk=int(token)) | Q(branch__pk=int(token))
+        return (
+            Q(title__icontains=token)
+            | Q(description__icontains=token)
+            | Q(branch__name__icontains=token)
+            | Q(branch__legal_name__icontains=token)
+            | Q(branch__address__icontains=token)
         )
 
-        filters = self._parse_filters()
 
-        if filters["effective_status"]:
-            qs = qs.filter(status=filters["effective_status"])
+# --- One request ------------------------------------------------------------
 
-        if filters["effective_region"]:
-            qs = qs.filter(branch__region_id=filters["effective_region"])
+class RequestScopeMixin(MaintenanceStaffRequiredMixin):
+    """For pages acting on one request: ``self.req``, checked against the
+    user's scope before anything is read or saved."""
 
-        if filters["department"]:
-            qs = qs.filter(branch__department_id=filters["department"])
+    @cached_property
+    def req(self):
+        return get_object_or_404(
+            MaintenanceRequest.objects.select_related("car", "branch"), pk=self.kwargs["pk"]
+        )
 
-        if filters["q_work"]:
-            tokens = [t for t in filters["q_work"].split(" ") if t]
-            for token in tokens:
-                if token.isdigit():
-                    qs = qs.filter(Q(pk=int(token)) | Q(branch__pk=int(token)))
-                    continue
-                qs = qs.filter(
-                    Q(title__icontains=token)
-                    | Q(description__icontains=token)
-                    | Q(branch__name__icontains=token)
-                    | Q(branch__legal_name__icontains=token)
-                    | Q(branch__address__icontains=token)
-                )
-
-        if apply_default_completed_exclusion and (not filters["effective_status"]) and (not filters["include_completed"]):
-            qs = qs.exclude(status="completed")
-
-        return qs
-
-    def get_queryset(self):
-        return self._build_queryset(apply_default_completed_exclusion=True)
+    def test_func(self):
+        return super().test_func() and _in_scope(self.request.user, self.req)
 
     def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        filters = self._parse_filters()
+        return super().get_context_data(
+            object=self.req,
+            subtitle=f"#{self.req.pk} · {self.req.title} · {self.req.get_target_display()}",
+            cancel_url=self.get_success_url(),
+            **kwargs,
+        )
 
-        context["regions"] = Region.objects.all()
-        context["departments"] = Department.objects.filter(is_active=True).order_by("name_ar")
-        context["effective_status"] = filters["effective_status"]
-        context["effective_region"] = filters["effective_region"]
-        context["effective_department"] = filters["department"]
-        context["include_completed"] = filters["include_completed"]
-
-        get_params = self.request.GET.copy()
-        if "page" in get_params:
-            get_params.pop("page")
-        context["querystring"] = get_params.urlencode()
-
-        completed_hidden = (not filters["effective_status"]) and (not filters["include_completed"])
-        context["completed_hidden"] = completed_hidden
-        if completed_hidden:
-            base_qs = self._build_queryset(apply_default_completed_exclusion=False)
-            context["hidden_completed_count"] = base_qs.filter(status="completed").count()
-        else:
-            context["hidden_completed_count"] = 0
-
-        object_list = list(context["object_list"])
-        requests_with_days = []
-        for req in object_list:
-            days_count = req.get_days_in_maintenance()
-
-            if req.created_by:
-                requester_name = req.created_by.get_full_name() or req.created_by.get_username()
-            else:
-                requester_name = "-"
-
-            requests_with_days.append(
-                {
-                    "object": req,
-                    "days_count": days_count,
-                    "requester_name": requester_name,
-                    "region": req.branch.region if req.branch_id else None,
-                    "department": req.branch.department if req.branch_id else None,
-                }
-            )
-        context["requests_with_days"] = requests_with_days
-        return context
-
-    def render_to_response(self, context, **response_kwargs):
-        if (self.request.GET.get("ajax") or "").strip() == "1":
-            html = render_to_string("maintenance/_branch_request_list_results.html", context=context, request=self.request)
-            return JsonResponse(
-                {
-                    "html": html,
-                    "count": context["page_obj"].paginator.count,
-                    "completed_hidden": bool(context.get("completed_hidden")),
-                    "hidden_completed_count": int(context.get("hidden_completed_count") or 0),
-                }
-            )
-        return super().render_to_response(context, **response_kwargs)
+    def get_success_url(self):
+        return reverse("maintenance:request_detail", args=[self.req.pk])
 
 
 class MaintenanceRequestDetailView(MaintenanceRequestViewAccessMixin, DetailView):
-    model = MaintenanceRequest
+    queryset = MaintenanceRequest.objects.select_related(
+        "car__region", "car__department", "branch__region", "branch__department",
+        "created_by", "approved_by", "rejected_by",
+    )
     template_name = "maintenance/request_detail.html"
 
-    def dispatch(self, request, *args, **kwargs):
-        resp = super().dispatch(request, *args, **kwargs)
-        if hasattr(self, "object"):
-            req = self.object
-            user = request.user
-            if is_central_only_scope(user) and not req.car_id:
-                return HttpResponseForbidden("Access denied: central maintenance users cannot view branch requests.")
-            if is_branch_only_scope(user) and not req.branch_id:
-                return HttpResponseForbidden("Access denied: branch maintenance users cannot view central car requests.")
-        return resp
+    def test_func(self):
+        return super().test_func() and _in_scope(self.request.user, self.get_object())
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         req = self.object
-        context["days_in_maintenance"] = req.get_days_in_maintenance()
+        can_act = is_maintenance_staff(self.request.user)
+        context.update(
+            days_in_maintenance=req.get_days_in_maintenance(),
+            target=req.car or req.branch,
+            log=req.audit_logs.select_related("performed_by"),
+            can_act=can_act,
+            can_approve=can_act and can_do(req, "approve"),
+            can_reject=can_act and can_do(req, "reject"),
+            can_complete=can_act and can_do(req, "complete"),
+            can_reopen=can_act and can_do(req, "reopen"),
+        )
+        if req.car_id:
+            assignment = req.car.assignments.filter(end_date__isnull=True).select_related("driver__user").first()
+            context["driver"] = assignment.driver if assignment else None
         return context
-
-
-# Legacy alias for backwards compatibility (code references inside this module
-# now use the shared MaintenanceStaffRequiredMixin from accounts.permissions).
-_LocalMaintenanceStaffRequiredMixin = MaintenanceStaffRequiredMixin
 
 
 class MaintenanceRequestReportView(MaintenanceStaffRequiredMixin, DetailView):
     model = MaintenanceRequest
     template_name = "maintenance/request_report.html"
 
-    def dispatch(self, request, *args, **kwargs):
-        resp = super().dispatch(request, *args, **kwargs)
-        if hasattr(self, "object"):
-            user = request.user
-            req = self.object
-            if is_central_only_scope(user) and not req.car_id:
-                return HttpResponseForbidden("Access denied.")
-            if is_branch_only_scope(user) and not req.branch_id:
-                return HttpResponseForbidden("Access denied.")
-        return resp
+    def test_func(self):
+        return super().test_func() and _in_scope(self.request.user, self.get_object())
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         req = self.object
         ctx["days_in_maintenance"] = req.get_days_in_maintenance()
-
-        from fleet.models import CarAssignment
-
+        assignment = None
         if req.car_id:
             assignment = (
                 CarAssignment.objects.filter(car=req.car, end_date__isnull=True)
@@ -458,47 +272,43 @@ class MaintenanceRequestReportView(MaintenanceStaffRequiredMixin, DetailView):
                 .order_by("-start_date")
                 .first()
             )
-            ctx["driver_assignment"] = assignment
-            ctx["driver"] = assignment.driver if assignment else None
-        else:
-            ctx["driver_assignment"] = None
-            ctx["driver"] = None
+        ctx["driver_assignment"] = assignment
+        ctx["driver"] = assignment.driver if assignment else None
         return ctx
 
 
 class MaintenanceRequestCreateView(MaintenanceStaffRequiredMixin, FormView):
     form_class = MaintenanceRequestForm
     template_name = "maintenance/request_create.html"
+    car = None
 
     def dispatch(self, request, *args, **kwargs):
-        user = request.user
-        if is_branch_only_scope(user):
+        if is_branch_only_scope(request.user):
             return HttpResponseForbidden(
                 "Access denied: your account cannot create central car maintenance requests."
             )
         return super().dispatch(request, *args, **kwargs)
 
+    def get_context_data(self, **kwargs):
+        if self.car:
+            cancel_url = reverse("fleet:car_detail", args=[self.car.pk])
+        else:
+            cancel_url = reverse("maintenance:request_list")
+        return super().get_context_data(car=self.car, cancel_url=cancel_url, **kwargs)
+
+    @transaction.atomic
     def form_valid(self, form):
-        instance = form.save(commit=False)
-        instance.created_by = self.request.user if self.request.user.is_authenticated else None
-        instance.save()
-        images = form.cleaned_data.get("images") or []
-        for image in images:
-            MaintenanceImage.objects.create(request=instance, image=image)
-        start_car_maintenance(instance)
-        return redirect("maintenance:request_detail", pk=instance.pk)
+        req = form.save(commit=False)
+        req.created_by = self.request.user
+        req.save()
+        for image in form.cleaned_data["images"]:
+            MaintenanceImage.objects.create(request=req, image=image)
+        start_car_maintenance(req)
+        return redirect("maintenance:request_detail", pk=req.pk)
 
 
-class MaintenanceRequestCreateForCarView(MaintenanceStaffRequiredMixin, FormView):
-    form_class = MaintenanceRequestForm
-    template_name = "maintenance/request_create.html"
-
+class MaintenanceRequestCreateForCarView(MaintenanceRequestCreateView):
     def dispatch(self, request, *args, **kwargs):
-        user = request.user
-        if is_branch_only_scope(user):
-            return HttpResponseForbidden(
-                "Access denied: your account cannot create central car maintenance requests."
-            )
         self.car = get_object_or_404(Car, pk=kwargs["car_pk"])
         return super().dispatch(request, *args, **kwargs)
 
@@ -509,239 +319,148 @@ class MaintenanceRequestCreateForCarView(MaintenanceStaffRequiredMixin, FormView
         form.fields["car"].widget = dj_forms.HiddenInput()
         return form
 
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        ctx["car"] = self.car
-        return ctx
 
-    def form_valid(self, form):
-        instance = form.save(commit=False)
-        instance.car = self.car
-        instance.created_by = self.request.user if self.request.user.is_authenticated else None
-        instance.save()
-        images = form.cleaned_data.get("images") or []
-        for image in images:
-            MaintenanceImage.objects.create(request=instance, image=image)
-        start_car_maintenance(instance)
-        return redirect("maintenance:request_detail", pk=instance.pk)
-
-class MaintenanceRequestUpdateView(MaintenanceStaffRequiredMixin, UpdateView):
-    model = MaintenanceRequest
+class MaintenanceRequestUpdateView(RequestScopeMixin, UpdateView):
     form_class = MaintenanceRequestEditForm
     template_name = "maintenance/request_edit.html"
 
     def get_object(self, queryset=None):
-        # Checked here, before the form is processed, so a request outside
-        # the user's scope is never saved.
-        obj = super().get_object(queryset)
-        if _assert_scope_access_for_object(self.request.user, obj):
-            raise PermissionDenied
-        return obj
+        return self.req
 
     @transaction.atomic
     def form_valid(self, form):
-        req = form.instance
-        status_changed = "status" in form.changed_data
-        if status_changed:
-            self._record_status_change(req)
-        response = super().form_valid(form)
-        if status_changed:
-            if req.status in MaintenanceRequest.CLOSED_STATUSES:
-                finish_car_maintenance(req)
-            else:
-                start_car_maintenance(req)
+        req = form.save(commit=False)
+        new_status = req.status
+        if "status" in form.changed_data:
+            # The form already put the new status on the object: start again
+            # from the old one, so the change is logged like any other action.
+            req.status = form.initial["status"]
+            perform_action(req, self._action_for(req.status, new_status), self.request.user, status=new_status)
+        else:
+            req.save()
         created_at = form.cleaned_data.get("created_at")
         if created_at:
-            MaintenanceRequest.objects.filter(pk=self.object.pk).update(created_at=created_at)
-            self.object.created_at = created_at
-        return response
+            MaintenanceRequest.objects.filter(pk=req.pk).update(created_at=created_at)
+        return redirect(self.get_success_url())
 
-    def _record_status_change(self, req):
-        """Fill in who and when, like the approve, reject and complete actions."""
-        now, user = timezone.now(), self.request.user
-        req._changed_by = user  # not notified about their own action
-        req.completed_at = now if req.status == "completed" else None
-        rejected = req.status == "rejected"
-        req.rejected_at, req.rejected_by = (now, user) if rejected else (None, None)
-        if req.status in {"approved", "in_progress"} and not req.approved_at:
-            req.approved_at, req.approved_by = now, user
-
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        ctx["images"] = self.object.images.all().order_by("-created_at")
-        ctx["image_form"] = MaintenanceImageForm()
-        return ctx
-
-    def get_success_url(self):
-        return reverse_lazy("maintenance:request_detail", kwargs={"pk": self.object.pk})
+    @staticmethod
+    def _action_for(old, new):
+        if new in MaintenanceRequest.CLOSED_STATUSES:
+            return {"completed": "complete", "rejected": "reject"}[new]
+        if old in MaintenanceRequest.CLOSED_STATUSES or new == "new":
+            return "reopen"
+        return "approve" if old == "new" else "start"
 
 
-class MaintenanceRequestDeleteView(MaintenanceStaffRequiredMixin, TemplateView):
+class MaintenanceRequestDeleteView(RequestScopeMixin, TemplateView):
     template_name = "maintenance/request_delete.html"
 
-    def dispatch(self, request, *args, **kwargs):
-        self.obj = get_object_or_404(MaintenanceRequest, pk=kwargs["pk"])
-        forbidden = _assert_scope_access_for_object(request.user, self.obj)
-        if forbidden:
-            return forbidden
-        return super().dispatch(request, *args, **kwargs)
-
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        ctx["object"] = self.obj
-        return ctx
-
+    @transaction.atomic
     def post(self, request, *args, **kwargs):
-        if self.obj.car_id and self.obj.car:
-            finish_car_maintenance(self.obj)
-            self.obj.delete()
-            return redirect("maintenance:request_list")
-
-        self.obj.delete()
-        return redirect("maintenance:branch_request_list")
+        list_name = "request_list" if self.req.car_id else "branch_request_list"
+        finish_car_maintenance(self.req)
+        self.req.delete()
+        messages.success(request, _("The request was deleted."))
+        return redirect(f"maintenance:{list_name}")
 
 
-class MaintenanceRequestCompleteView(MaintenanceStaffRequiredMixin, FormView):
+class MaintenanceRequestApproveView(RequestScopeMixin, View):
+    def post(self, request, *args, **kwargs):
+        if can_do(self.req, "approve"):
+            perform_action(self.req, "approve", request.user)
+            messages.success(request, _("The request was approved."))
+        else:
+            messages.error(request, _("This request was already handled."))
+        return redirect(self.get_success_url())
+
+
+class MaintenanceRequestRejectView(RequestScopeMixin, FormView):
+    form_class = MaintenanceRejectForm
+    template_name = "maintenance/request_reject.html"
+
+    def form_valid(self, form):
+        if can_do(self.req, "reject"):
+            perform_action(self.req, "reject", self.request.user, notes=form.cleaned_data["reason"])
+            messages.success(self.request, _("The request was rejected."))
+        else:
+            messages.error(self.request, _("This request was already handled."))
+        return redirect(self.get_success_url())
+
+
+class MaintenanceRequestCompleteView(RequestScopeMixin, FormView):
+    """Complete a request, or correct the details of a completed one."""
+
     form_class = MaintenanceCompleteForm
     template_name = "maintenance/request_complete.html"
 
-    def dispatch(self, request, *args, **kwargs):
-        self.obj = get_object_or_404(MaintenanceRequest, pk=kwargs["pk"])
-        forbidden = _assert_scope_access_for_object(request.user, self.obj)
-        if forbidden:
-            return forbidden
-        return super().dispatch(request, *args, **kwargs)
-
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        ctx["object"] = self.obj
-        return ctx
-
-    def get_form_kwargs(self):
-        kwargs = super().get_form_kwargs()
-        kwargs["request_obj"] = self.obj
-        return kwargs
-
     def get_initial(self):
-        initial = super().get_initial()
-        initial["completion_comment"] = self.obj.completion_comment
-        return initial
+        return {"completion_comment": self.req.completion_comment, "completed_at": self.req.completed_at}
 
+    @transaction.atomic
     def form_valid(self, form):
-        req = self.obj
-        req.completion_comment = form.cleaned_data.get("completion_comment", "")
-        completed_at = form.cleaned_data.get("completed_at")
-        if req.status != "completed":
-            req.status = "completed"
-            req.completed_at = completed_at or timezone.now()
-        elif completed_at:
-            req.completed_at = completed_at
-        req._changed_by = self.request.user  # not notified about their own action
-        req.save(update_fields=["status", "completed_at", "completion_comment"])
-
-        images = form.cleaned_data.get("images") or []
-        for image in images:
+        req = self.req
+        comment = form.cleaned_data["completion_comment"]
+        completed_at = form.cleaned_data["completed_at"]
+        if req.status == "completed":
+            req.completion_comment = comment
+            req.completed_at = completed_at or req.completed_at
+            req.save(update_fields=["completed_at", "completion_comment"])
+        else:
+            perform_action(req, "complete", self.request.user, notes=comment, at=completed_at)
+            messages.success(self.request, _("The request was completed."))
+        for image in form.cleaned_data["images"]:
             MaintenanceImage.objects.create(request=req, image=image)
-
-        finish_car_maintenance(req)
-        return redirect("maintenance:request_detail", pk=req.pk)
+        return redirect(self.get_success_url())
 
 
-class MaintenanceRequestReopenView(MaintenanceStaffRequiredMixin, TemplateView):
+class MaintenanceRequestReopenView(RequestScopeMixin, TemplateView):
     template_name = "maintenance/request_reopen.html"
 
-    def dispatch(self, request, *args, **kwargs):
-        self.obj = get_object_or_404(MaintenanceRequest, pk=kwargs["pk"])
-        forbidden = _assert_scope_access_for_object(request.user, self.obj)
-        if forbidden:
-            return forbidden
-        return super().dispatch(request, *args, **kwargs)
-
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        ctx["object"] = self.obj
-        return ctx
-
     def post(self, request, *args, **kwargs):
-        req = self.obj
-        req.status = "in_progress"
-        req.completed_at = None
-        req.completion_comment = ""
-        req.save(update_fields=["status", "completed_at", "completion_comment"])
-        start_car_maintenance(req)
-        return redirect("maintenance:request_detail", pk=req.pk)
+        if can_do(self.req, "reopen"):
+            perform_action(self.req, "reopen", request.user)
+            messages.success(request, _("The request was reopened."))
+        return redirect(self.get_success_url())
 
 
-class MaintenanceRequestCompletionDeleteView(MaintenanceStaffRequiredMixin, TemplateView):
+class MaintenanceRequestCompletionDeleteView(RequestScopeMixin, TemplateView):
+    """Reopen, and also remove the photos added with the completion."""
+
     template_name = "maintenance/request_completion_delete.html"
 
-    def dispatch(self, request, *args, **kwargs):
-        self.obj = get_object_or_404(MaintenanceRequest, pk=kwargs["pk"])
-        forbidden = _assert_scope_access_for_object(request.user, self.obj)
-        if forbidden:
-            return forbidden
-        return super().dispatch(request, *args, **kwargs)
-
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        ctx["object"] = self.obj
-        return ctx
-
+    @transaction.atomic
     def post(self, request, *args, **kwargs):
-        req = self.obj
-        cutoff = req.completed_at
-        req.status = "in_progress"
-        req.completed_at = None
-        req.completion_comment = ""
-        req.save(update_fields=["status", "completed_at", "completion_comment"])
-        if cutoff:
-            MaintenanceImage.objects.filter(request=req, created_at__gte=cutoff).delete()
-        start_car_maintenance(req)
-        return redirect("maintenance:request_detail", pk=req.pk)
+        if self.req.status == "completed":
+            if self.req.completed_at:
+                self.req.images.filter(created_at__gte=self.req.completed_at).delete()
+            perform_action(self.req, "reopen", request.user)
+            messages.success(request, _("The request was reopened."))
+        return redirect(self.get_success_url())
 
 
-class MaintenanceImageDeleteView(MaintenanceStaffRequiredMixin, TemplateView):
-    template_name = "maintenance/image_delete.html"
+# --- Photos -----------------------------------------------------------------
 
-    def dispatch(self, request, *args, **kwargs):
-        self.image = get_object_or_404(MaintenanceImage, pk=kwargs["pk"])
-        forbidden = _assert_scope_access_for_object(request.user, self.image.request)
-        if forbidden:
-            return forbidden
-        return super().dispatch(request, *args, **kwargs)
-
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        ctx["image"] = self.image
-        ctx["object"] = self.image.request
-        ctx["next"] = self.request.GET.get("next", "")
-        return ctx
-
-    def post(self, request, *args, **kwargs):
-        req_pk = self.image.request_id
-        self.image.delete()
-        next_url = request.GET.get("next", "")
-        if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
-            return redirect(next_url)
-        return redirect("maintenance:request_detail", pk=req_pk)
-
-
-class MaintenanceImageUploadView(MaintenanceStaffRequiredMixin, FormView):
+class MaintenanceImageUploadView(RequestScopeMixin, FormView):
     form_class = MaintenanceImageForm
     template_name = "maintenance/image_upload.html"
 
-    def dispatch(self, request, *args, **kwargs):
-        self.request_obj = get_object_or_404(MaintenanceRequest, pk=kwargs["pk"])
-        forbidden = _assert_scope_access_for_object(request.user, self.request_obj)
-        if forbidden:
-            return forbidden
-        return super().dispatch(request, *args, **kwargs)
-
     def form_valid(self, form):
-        instance = form.save(commit=False)
-        instance.request = self.request_obj
-        instance.save()
-        next_url = self.request.GET.get("next", "")
-        if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={self.request.get_host()}):
-            return redirect(next_url)
-        return redirect("maintenance:request_detail", pk=self.request_obj.pk)
+        form.instance.request = self.req
+        form.save()
+        return redirect(self.get_success_url())
+
+
+class MaintenanceImageDeleteView(RequestScopeMixin, TemplateView):
+    template_name = "maintenance/image_delete.html"
+
+    @cached_property
+    def image(self):
+        return get_object_or_404(MaintenanceImage, pk=self.kwargs["pk"])
+
+    @cached_property
+    def req(self):
+        return self.image.request
+
+    def post(self, request, *args, **kwargs):
+        self.image.delete()
+        return redirect(self.get_success_url())

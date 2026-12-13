@@ -3,7 +3,7 @@ from pathlib import Path
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 
@@ -111,3 +111,13 @@ class NoPlayCdnTests(TestCase):
             if ".venv" not in path.parts and "cdn.tailwindcss.com" in path.read_text(encoding="utf-8")
         ]
         self.assertEqual(offenders, [])
+
+
+class TemplateCommentTests(SimpleTestCase):
+    def test_short_comments_stay_on_one_line(self):
+        # Django prints a {# ... #} comment that spans lines as page text.
+        for path in settings.BASE_DIR.glob("**/templates/**/*.html"):
+            if {".venv", "Lib", "staticfiles"} & set(path.parts):
+                continue
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                self.assertEqual(line.count("{#"), line.count("#}"), f"{path}:{number}")

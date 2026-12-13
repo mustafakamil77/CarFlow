@@ -1,6 +1,5 @@
 import json
 import os
-from collections import deque
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -15,12 +14,10 @@ from django.views import View
 from django.views.generic import TemplateView
 
 from .models import MaintenanceRequest, MaintenanceActionAudit, MaintenanceImage
-from .services import finish_car_maintenance, start_car_maintenance
+from .services import ACTIONS, can_do, perform_action, start_car_maintenance
 from pending_requests.models import PendingMaintenanceReport, RequestLog
 from pending_requests.utils import send_request_status_notification
 from accounts.permissions import (
-    CENTRAL_MAINT_SCOPE_GROUP,
-    BRANCH_MAINT_SCOPE_GROUP,
     has_central_maintenance_access,
     has_branch_maintenance_access,
     is_central_only_scope,
@@ -585,6 +582,14 @@ class MaintenanceRequestDetailAPI(LoginRequiredMixin, View):
 
 
 class MaintenanceActionAPI(LoginRequiredMixin, View):
+    REFUSED = {
+        "approve": "لا يمكن الموافقة على هذا الطلب في حالته الحالية.",
+        "reject": "لا يمكن رفض هذا الطلب في حالته الحالية.",
+        "complete": "لا يمكن إكمال الطلب في حالته الحالية.",
+        "start": "لا يمكن البدء بتنفيذ الطلب في حالته الحالية.",
+        "reopen": "لا يمكن إعادة فتح الطلب في حالته الحالية.",
+    }
+
     def _get_scope(self, data):
         scope = (data.get("scope") or "").strip() or "central"
         return scope if scope in {"central", "branch"} else None
@@ -607,137 +612,13 @@ class MaintenanceActionAPI(LoginRequiredMixin, View):
         pk = kwargs["pk"]
         base_qs = _build_base_queryset(request.user, scope=scope)
         req = get_object_or_404(base_qs, pk=pk)
-        now = timezone.now()
-        prev_status = req.status
-        notes = ""
-        if action == "approve":
-            if req.status not in {"new", "rejected"}:
-                return JsonResponse(
-                    {"ok": False, "message": "لا يمكن الموافقة على هذا الطلب في حالته الحالية."},
-                    status=400,
-                )
-            req.status = "in_progress"
-            req.approved_by = request.user
-            req.approved_at = now
-            req.rejection_reason = ""
-            req.rejected_by = None
-            req.rejected_at = None
-            req.save()
-            start_car_maintenance(req)
-            MaintenanceActionAudit.objects.create(
-                request=req,
-                action="approve",
-                performed_by=request.user,
-                performed_at=now,
-                previous_status=prev_status,
-                new_status=req.status,
-            )
-            if req.pending_maintenance_report_id:
-                pending = req.pending_maintenance_report
-                pending.status = "approved"
-                pending.approved_by = request.user
-                pending.approved_at = now
-                pending.save(update_fields=["status", "approved_by", "approved_at"])
-            return JsonResponse({"ok": True, "item": _serialize_request(req)})
-
-        if action == "reject":
-            if req.status not in {"new", "approved", "in_progress"}:
-                return JsonResponse(
-                    {"ok": False, "message": "لا يمكن رفض هذا الطلب في حالته الحالية."},
-                    status=400,
-                )
-            reason = (payload.get("reason") or "").strip()
-            req.status = "rejected"
-            req.rejection_reason = reason
-            req.rejected_by = request.user
-            req.rejected_at = now
-            req.save()
-            finish_car_maintenance(req)
-            MaintenanceActionAudit.objects.create(
-                request=req,
-                action="reject",
-                performed_by=request.user,
-                performed_at=now,
-                previous_status=prev_status,
-                new_status=req.status,
-                notes=reason,
-            )
-            if req.pending_maintenance_report_id:
-                pending = req.pending_maintenance_report
-                pending.status = "rejected"
-                pending.rejection_reason = reason
-                pending.rejected_by = request.user
-                pending.rejected_at = now
-                pending.save(update_fields=["status", "rejection_reason", "rejected_by", "rejected_at"])
-            return JsonResponse({"ok": True, "item": _serialize_request(req)})
-
-        if action == "complete":
-            if req.status not in {"approved", "in_progress"}:
-                return JsonResponse(
-                    {"ok": False, "message": "لا يمكن إكمال الطلب في حالته الحالية."},
-                    status=400,
-                )
-            comment = (payload.get("comment") or "").strip()
-            req.completion_comment = comment
-            req.status = "completed"
-            req.completed_at = now
-            req._changed_by = request.user  # not notified about their own action
-            req.save()
-            finish_car_maintenance(req)
-            MaintenanceActionAudit.objects.create(
-                request=req,
-                action="complete",
-                performed_by=request.user,
-                performed_at=now,
-                previous_status=prev_status,
-                new_status=req.status,
-                notes=comment,
-            )
-            return JsonResponse({"ok": True, "item": _serialize_request(req)})
-
-        if action == "start":
-            if req.status != "approved":
-                return JsonResponse(
-                    {"ok": False, "message": "لا يمكن البدء بتنفيذ الطلب في حالته الحالية."},
-                    status=400,
-                )
-            req.status = "in_progress"
-            req.save()
-            MaintenanceActionAudit.objects.create(
-                request=req,
-                action="start",
-                performed_by=request.user,
-                performed_at=now,
-                previous_status=prev_status,
-                new_status=req.status,
-            )
-            return JsonResponse({"ok": True, "item": _serialize_request(req)})
-
-        if action == "reopen":
-            if req.status not in {"completed", "rejected"}:
-                return JsonResponse(
-                    {"ok": False, "message": "لا يمكن إعادة فتح الطلب في حالته الحالية."},
-                    status=400,
-                )
-            req.status = "in_progress"
-            req.completed_at = None
-            req.completion_comment = ""
-            req.rejection_reason = ""
-            req.rejected_by = None
-            req.rejected_at = None
-            req.save()
-            start_car_maintenance(req)
-            MaintenanceActionAudit.objects.create(
-                request=req,
-                action="reopen",
-                performed_by=request.user,
-                performed_at=now,
-                previous_status=prev_status,
-                new_status=req.status,
-            )
-            return JsonResponse({"ok": True, "item": _serialize_request(req)})
-
-        return JsonResponse({"ok": False, "message": "إجراء غير معروف."}, status=400)
+        if action not in ACTIONS:
+            return JsonResponse({"ok": False, "message": "إجراء غير معروف."}, status=400)
+        if not can_do(req, action):
+            return JsonResponse({"ok": False, "message": self.REFUSED[action]}, status=400)
+        notes = payload.get({"reject": "reason", "complete": "comment"}.get(action)) or ""
+        perform_action(req, action, user, notes=notes.strip())
+        return JsonResponse({"ok": True, "item": _serialize_request(req)})
 
 
 class PendingMaintenanceActionAPI(LoginRequiredMixin, View):

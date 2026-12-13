@@ -30,6 +30,17 @@ msgstr[3] "%(counter)s مركبات لم ترسل قراءة العداد بعد
 msgstr[4] "%(counter)s مركبة لم ترسل قراءة العداد بعد"
 msgstr[5] "%(counter)s مركبة لم ترسل قراءة العداد بعد"
 
+#: maintenance/templates/maintenance/_request_list_results.html:13
+#, python-format
+msgid "%(days)s day"
+msgid_plural "%(days)s days"
+msgstr[0] "%(days)s يوم"
+msgstr[1] "يوم واحد"
+msgstr[2] "يومان"
+msgstr[3] "%(days)s أيام"
+msgstr[4] "%(days)s يوماً"
+msgstr[5] "%(days)s يوم"
+
 #: fleet/templates/fleet/car_detail.html:62 fleet/templates/fleet/car_detail.html:78 fleet/templates/fleet/handover_detail.html:26
 #, python-format
 msgid "%(km)s km"
@@ -92,6 +103,10 @@ msgstr "الإجراءات"
 msgid "Active"
 msgstr "نشط"
 
+#: maintenance/templates/maintenance/request_detail.html:73
+msgid "Activity"
+msgstr "سجل الإجراءات"
+
 #: fleet/templates/fleet/branch_form.html:7 fleet/templates/fleet/branch_form.html:36 fleet/templates/fleet/branch_list.html:11
 msgid "Add branch"
 msgstr "إضافة فرع"
@@ -107,6 +122,10 @@ msgstr "إضافة تكلفة"
 #: fleet/templates/fleet/branch_detail.html:55 fleet/templates/fleet/car_detail.html:122 fleet/templates/fleet/car_document_form.html:4
 msgid "Add document"
 msgstr "إضافة مستند"
+
+#: maintenance/templates/maintenance/image_upload.html:4 maintenance/templates/maintenance/request_detail.html:92
+msgid "Add photo"
+msgstr "إضافة صورة"
 
 #: fleet/templates/fleet/car_form.html:3 fleet/templates/fleet/car_form.html:8 fleet/templates/fleet/car_form.html:60 fleet/templates/fleet/car_list.html:12 reports/templates/reports/dashboard.html:19
 msgid "Add vehicle"
@@ -124,6 +143,10 @@ msgstr "العنوان"
 msgid "Alerts"
 msgstr "تنبيهات"
 
+#: maintenance/templates/maintenance/request_list.html:25 maintenance/templates/maintenance/request_list.html:32 maintenance/templates/maintenance/request_list.html:39
+msgid "All"
+msgstr "الكل"
+
 #: reports/templates/reports/dashboard.html:172
 msgid "All regions"
 msgstr "كل المناطق"
@@ -140,9 +163,13 @@ msgstr "كل الأنواع"
 msgid "Amount"
 msgstr "المبلغ"
 
-#: fleet/templates/fleet/branch_list.html:22 fleet/templates/fleet/car_list.html:35
+#: fleet/templates/fleet/branch_list.html:22 fleet/templates/fleet/car_list.html:35 maintenance/templates/maintenance/request_list.html:48
 msgid "Apply"
 msgstr "تطبيق"
+
+#: maintenance/models.py:159 maintenance/templates/maintenance/request_detail.html:21
+msgid "Approve"
+msgstr "موافقة"
 
 #: maintenance/models.py:12 pending_requests/models.py:14 reports/templates/reports/dashboard.html:128
 msgid "Approved"
@@ -183,7 +210,7 @@ msgstr "العودة إلى الرئيسية"
 msgid "Back to vehicles"
 msgstr "العودة إلى المركبات"
 
-#: fleet/templates/fleet/_branch_list_results.html:20 fleet/templates/fleet/branch_form.html:13
+#: fleet/templates/fleet/_branch_list_results.html:20 fleet/templates/fleet/branch_form.html:13 maintenance/templates/maintenance/_request_list_results.html:24
 msgid "Branch"
 msgstr "الفرع"
 
@@ -207,13 +234,17 @@ msgstr "تم حذف مستند الفرع بنجاح."
 msgid "Branch document updated successfully."
 msgstr "تم تحديث مستند الفرع بنجاح."
 
-#: project/navigation.py:48
+#: maintenance/templates/maintenance/request_detail.html:6 project/navigation.py:48
 msgid "Branch maintenance"
 msgstr "صيانة الفروع"
 
 #: project/navigation.py:67
 msgid "Branch maintenance app"
 msgstr "تطبيق صيانة الفروع"
+
+#: maintenance/templates/maintenance/request_list.html:7
+msgid "Branch maintenance requests"
+msgstr "طلبات صيانة الفروع"
 
 #: fleet/templates/fleet/branch_detail.html:38
 msgid "Branch QR"
@@ -223,6 +254,10 @@ msgstr "رمز QR للفرع"
 msgid "Branch updated successfully."
 msgstr "تم تحديث الفرع بنجاح."
 
+#: maintenance/templates/maintenance/request_list.html:20
+msgid "Branch, problem or request number"
+msgstr "الفرع أو المشكلة أو رقم الطلب"
+
 #: fleet/templates/fleet/branch_detail.html:8 fleet/templates/fleet/branch_document_detail.html:7 fleet/templates/fleet/branch_form.html:6 fleet/templates/fleet/branch_list.html:7 project/navigation.py:41
 msgid "Branches"
 msgstr "الفروع"
@@ -231,7 +266,7 @@ msgstr "الفروع"
 msgid "Brand"
 msgstr "الشركة المصنّعة"
 
-#: fleet/templates/fleet/accident_detail.html:7 fleet/templates/fleet/branch_detail.html:8 fleet/templates/fleet/branch_document_detail.html:7 fleet/templates/fleet/branch_form.html:6 fleet/templates/fleet/car_accident_form.html:6 fleet/templates/fleet/car_detail.html:6 fleet/templates/fleet/car_document_detail.html:7 fleet/templates/fleet/car_form.html:7 fleet/templates/fleet/car_handover_form.html:6 fleet/templates/fleet/car_return_form.html:6 fleet/templates/fleet/handover_detail.html:8 templates/partials/simple_form.html:6
+#: fleet/templates/fleet/accident_detail.html:7 fleet/templates/fleet/branch_detail.html:8 fleet/templates/fleet/branch_document_detail.html:7 fleet/templates/fleet/branch_form.html:6 fleet/templates/fleet/car_accident_form.html:6 fleet/templates/fleet/car_detail.html:6 fleet/templates/fleet/car_document_detail.html:7 fleet/templates/fleet/car_form.html:7 fleet/templates/fleet/car_handover_form.html:6 fleet/templates/fleet/car_return_form.html:6 fleet/templates/fleet/handover_detail.html:8 maintenance/templates/maintenance/request_detail.html:6 templates/partials/simple_form.html:7
 msgid "Breadcrumb"
 msgstr "مسار التنقل"
 
@@ -240,9 +275,13 @@ msgstr "مسار التنقل"
 msgid "Call %(driver)s"
 msgstr "الاتصال بـ %(driver)s"
 
-#: fleet/templates/fleet/branch_form.html:35 fleet/templates/fleet/car_accident_form.html:43 fleet/templates/fleet/car_form.html:59 fleet/templates/fleet/car_handover_form.html:33 fleet/templates/fleet/car_return_form.html:30 reports/templates/reports/dashboard.html:187 templates/partials/confirm_delete.html:15 templates/partials/simple_form.html:18
+#: fleet/templates/fleet/branch_form.html:35 fleet/templates/fleet/car_accident_form.html:43 fleet/templates/fleet/car_form.html:59 fleet/templates/fleet/car_handover_form.html:33 fleet/templates/fleet/car_return_form.html:30 reports/templates/reports/dashboard.html:187 templates/partials/confirm_delete.html:15 templates/partials/simple_form.html:19
 msgid "Cancel"
 msgstr "إلغاء"
+
+#: maintenance/forms.py:76
+msgid "Caption"
+msgstr "وصف الصورة"
 
 #: fleet/services.py:31
 msgid "Car already has an open assignment."
@@ -333,7 +372,7 @@ msgstr "اختر صورة بصيغة JPEG أو PNG."
 msgid "Cleanliness"
 msgstr "النظافة"
 
-#: fleet/templates/fleet/branch_list.html:21 fleet/templates/fleet/car_list.html:34
+#: fleet/templates/fleet/branch_list.html:21 fleet/templates/fleet/car_list.html:34 maintenance/templates/maintenance/request_list.html:47
 msgid "Clear"
 msgstr "مسح"
 
@@ -345,9 +384,21 @@ msgstr "إغلاق"
 msgid "Close menu"
 msgstr "إغلاق القائمة"
 
+#: maintenance/models.py:162
+msgid "Complete"
+msgstr "إكمال"
+
+#: maintenance/templates/maintenance/request_complete.html:4
+msgid "Complete maintenance"
+msgstr "إكمال الصيانة"
+
 #: maintenance/models.py:14 reports/templates/reports/dashboard.html:130 reports/views/dashboard.py:122
 msgid "Completed"
 msgstr "مكتمل"
+
+#: maintenance/forms.py:104
+msgid "Completed on"
+msgstr "تاريخ الإكمال"
 
 #: fleet/templates/fleet/_image_compress_attrs.html:1
 msgid "Compressed to {size} KB ({width}×{height})"
@@ -377,7 +428,7 @@ msgstr "التكلفة"
 msgid "Costs"
 msgstr "التكاليف"
 
-#: fleet/templates/fleet/branch_detail.html:87 fleet/templates/fleet/car_detail.html:161
+#: fleet/templates/fleet/branch_detail.html:87 fleet/templates/fleet/car_detail.html:161 maintenance/forms.py:84 maintenance/templates/maintenance/_request_list_results.html:29 maintenance/templates/maintenance/request_detail.html:67
 msgid "Created"
 msgstr "تاريخ الإنشاء"
 
@@ -401,11 +452,15 @@ msgstr "لوحة التحكم"
 msgid "Date"
 msgstr "التاريخ"
 
-#: fleet/templates/fleet/branch_detail.html:88 fleet/templates/fleet/car_detail.html:162
+#: fleet/templates/fleet/branch_detail.html:88 fleet/templates/fleet/car_detail.html:162 maintenance/templates/maintenance/_request_list_results.html:30
 msgid "Days"
 msgstr "الأيام"
 
-#: fleet/templates/fleet/accident_detail.html:14 fleet/templates/fleet/branch_detail.html:17 fleet/templates/fleet/branch_detail.html:67 fleet/templates/fleet/branch_document_detail.html:13 fleet/templates/fleet/car_detail.html:24 fleet/templates/fleet/car_detail.html:137 fleet/templates/fleet/car_detail.html:259 fleet/templates/fleet/car_detail.html:300 fleet/templates/fleet/car_document_detail.html:13 fleet/templates/fleet/handover_detail.html:17 templates/partials/confirm_delete.html:16
+#: maintenance/templates/maintenance/request_detail.html:68
+msgid "Days in maintenance"
+msgstr "أيام الصيانة"
+
+#: fleet/templates/fleet/accident_detail.html:14 fleet/templates/fleet/branch_detail.html:17 fleet/templates/fleet/branch_detail.html:67 fleet/templates/fleet/branch_document_detail.html:13 fleet/templates/fleet/car_detail.html:24 fleet/templates/fleet/car_detail.html:137 fleet/templates/fleet/car_detail.html:259 fleet/templates/fleet/car_detail.html:300 fleet/templates/fleet/car_document_detail.html:13 fleet/templates/fleet/handover_detail.html:17 maintenance/templates/maintenance/request_detail.html:32 maintenance/templates/maintenance/request_detail.html:98 templates/partials/confirm_delete.html:16
 msgid "Delete"
 msgstr "حذف"
 
@@ -418,9 +473,26 @@ msgstr "حذف الفرع"
 msgid "Delete branch %(name)s? It will be hidden from lists, and its history is kept."
 msgstr "هل تريد حذف الفرع %(name)s؟ سيُخفى من القوائم مع الاحتفاظ بسجله."
 
+#: maintenance/templates/maintenance/request_completion_delete.html:4 maintenance/templates/maintenance/request_detail.html:52
+msgid "Delete completion"
+msgstr "حذف الإكمال"
+
 #: fleet/templates/fleet/handover_delete_confirm.html:4
 msgid "Delete handover record"
 msgstr "حذف سجل التسليم"
+
+#: maintenance/templates/maintenance/image_delete.html:4
+msgid "Delete photo"
+msgstr "حذف الصورة"
+
+#: maintenance/templates/maintenance/request_delete.html:4
+msgid "Delete request"
+msgstr "حذف الطلب"
+
+#: maintenance/templates/maintenance/request_delete.html:5
+#, python-format
+msgid "Delete request %(request)s? Its photos and activity are deleted too."
+msgstr "هل تريد حذف الطلب %(request)s؟ ستُحذف صوره وسجل إجراءاته أيضاً."
 
 #: fleet/templates/fleet/accident_detail.html:13 fleet/templates/fleet/car_detail.html:258
 msgid "Delete this accident record?"
@@ -434,6 +506,11 @@ msgstr "هل تريد حذف هذا المستند؟"
 msgid "Delete this handover record?"
 msgstr "هل تريد حذف سجل التسليم هذا؟"
 
+#: maintenance/templates/maintenance/image_delete.html:5
+#, python-format
+msgid "Delete this photo from request %(request)s?"
+msgstr "هل تريد حذف هذه الصورة من الطلب %(request)s؟"
+
 #: fleet/templates/fleet/car_confirm_delete.html:4
 msgid "Delete vehicle"
 msgstr "حذف المركبة"
@@ -443,11 +520,11 @@ msgstr "حذف المركبة"
 msgid "Delete vehicle %(plate)s? It will be hidden from lists, and its history is kept."
 msgstr "هل تريد حذف المركبة %(plate)s؟ ستُخفى من القوائم مع الاحتفاظ بسجلها."
 
-#: fleet/forms.py:79 fleet/forms.py:129 fleet/templates/fleet/_branch_list_results.html:23 fleet/templates/fleet/_car_list_results.html:36 fleet/templates/fleet/branch_detail.html:28 fleet/templates/fleet/branch_list.html:40 fleet/templates/fleet/car_detail.html:65 fleet/templates/fleet/car_list.html:90
+#: fleet/forms.py:79 fleet/forms.py:129 fleet/templates/fleet/_branch_list_results.html:23 fleet/templates/fleet/_car_list_results.html:36 fleet/templates/fleet/branch_detail.html:28 fleet/templates/fleet/branch_list.html:40 fleet/templates/fleet/car_detail.html:65 fleet/templates/fleet/car_list.html:90 maintenance/templates/maintenance/_request_list_results.html:28 maintenance/templates/maintenance/request_detail.html:66 maintenance/templates/maintenance/request_list.html:37
 msgid "Department"
 msgstr "الإدارة"
 
-#: fleet/forms.py:239 fleet/templates/fleet/car_detail.html:213
+#: fleet/forms.py:239 fleet/templates/fleet/car_detail.html:213 maintenance/forms.py:45 maintenance/templates/maintenance/request_detail.html:60
 msgid "Description"
 msgstr "الوصف"
 
@@ -471,13 +548,17 @@ msgstr "المستندات"
 msgid "Download"
 msgstr "تحميل"
 
-#: fleet/forms.py:256 fleet/forms.py:326 fleet/templates/fleet/_car_list_results.html:33 fleet/templates/fleet/car_detail.html:278 fleet/templates/fleet/handover_detail.html:27
+#: fleet/forms.py:256 fleet/forms.py:326 fleet/templates/fleet/_car_list_results.html:33 fleet/templates/fleet/car_detail.html:278 fleet/templates/fleet/handover_detail.html:27 maintenance/templates/maintenance/request_detail.html:63
 msgid "Driver"
 msgstr "السائق"
 
 #: fleet/templates/fleet/handover_detail.html:28
 msgid "Driver ID number"
 msgstr "رقم هوية السائق"
+
+#: maintenance/templates/maintenance/_request_list_results.html:26
+msgid "Driver or requester"
+msgstr "السائق أو مقدم الطلب"
 
 #: fleet/templates/fleet/car_accident_form.html:8
 msgid "Driver:"
@@ -488,7 +569,7 @@ msgstr "السائق:"
 msgid "Driver: %(driver)s"
 msgstr "السائق: %(driver)s"
 
-#: fleet/templates/fleet/accident_detail.html:12 fleet/templates/fleet/branch_detail.html:16 fleet/templates/fleet/branch_detail.html:65 fleet/templates/fleet/branch_document_detail.html:11 fleet/templates/fleet/car_detail.html:23 fleet/templates/fleet/car_detail.html:135 fleet/templates/fleet/car_detail.html:257 fleet/templates/fleet/car_detail.html:298 fleet/templates/fleet/car_document_detail.html:11 fleet/templates/fleet/handover_detail.html:15
+#: fleet/templates/fleet/accident_detail.html:12 fleet/templates/fleet/branch_detail.html:16 fleet/templates/fleet/branch_detail.html:65 fleet/templates/fleet/branch_document_detail.html:11 fleet/templates/fleet/car_detail.html:23 fleet/templates/fleet/car_detail.html:135 fleet/templates/fleet/car_detail.html:257 fleet/templates/fleet/car_detail.html:298 fleet/templates/fleet/car_document_detail.html:11 fleet/templates/fleet/handover_detail.html:15 maintenance/templates/maintenance/request_detail.html:31
 msgid "Edit"
 msgstr "تعديل"
 
@@ -504,6 +585,10 @@ msgstr "تعديل الفرع"
 msgid "Edit branch document"
 msgstr "تعديل مستند الفرع"
 
+#: maintenance/templates/maintenance/request_complete.html:4 maintenance/templates/maintenance/request_detail.html:51
+msgid "Edit completion"
+msgstr "تعديل الإكمال"
+
 #: fleet/templates/fleet/car_document_form.html:4
 msgid "Edit document"
 msgstr "تعديل المستند"
@@ -511,6 +596,10 @@ msgstr "تعديل المستند"
 #: fleet/templates/fleet/handover_edit_form.html:4
 msgid "Edit handover"
 msgstr "تعديل التسليم"
+
+#: maintenance/templates/maintenance/request_edit.html:4
+msgid "Edit maintenance request"
+msgstr "تعديل طلب الصيانة"
 
 #: fleet/templates/fleet/car_form.html:3 fleet/templates/fleet/car_form.html:8
 msgid "Edit vehicle"
@@ -829,7 +918,7 @@ msgstr "تسجيل الخروج"
 msgid "Main menu"
 msgstr "القائمة الرئيسية"
 
-#: fleet/models.py:362 fleet/models.py:470 fleet/templates/fleet/_branch_list_results.html:25 fleet/templates/fleet/car_detail.html:51 project/navigation.py:44
+#: fleet/models.py:362 fleet/models.py:470 fleet/templates/fleet/_branch_list_results.html:25 fleet/templates/fleet/car_detail.html:51 maintenance/templates/maintenance/request_detail.html:6 project/navigation.py:44
 msgid "Maintenance"
 msgstr "الصيانة"
 
@@ -882,7 +971,7 @@ msgstr "المدير:"
 msgid "Mark all as read"
 msgstr "تعليم الكل كمقروء"
 
-#: fleet/templates/fleet/car_detail.html:172
+#: fleet/templates/fleet/car_detail.html:172 maintenance/templates/maintenance/request_complete.html:4 maintenance/templates/maintenance/request_detail.html:23
 msgid "Mark completed"
 msgstr "تحديد كمكتمل"
 
@@ -926,7 +1015,7 @@ msgstr "جديد"
 msgid "New maintenance report"
 msgstr "بلاغ صيانة جديد"
 
-#: fleet/templates/fleet/car_detail.html:153 notifications/messages.py:8 notifications/models.py:12
+#: fleet/templates/fleet/car_detail.html:153 maintenance/templates/maintenance/request_create.html:4 maintenance/templates/maintenance/request_list.html:12 notifications/messages.py:8 notifications/models.py:12
 msgid "New maintenance request"
 msgstr "طلب صيانة جديد"
 
@@ -1018,7 +1107,7 @@ msgstr "المركبة غير مسلّمة لأي سائق حاليًا."
 msgid "No PDF files."
 msgstr "لا توجد ملفات PDF."
 
-#: fleet/templates/fleet/car_detail.html:112
+#: fleet/templates/fleet/car_detail.html:112 maintenance/templates/maintenance/request_detail.html:101
 msgid "No photos yet."
 msgstr "لا توجد صور بعد."
 
@@ -1029,6 +1118,10 @@ msgstr "لا توجد صور."
 #: fleet/templates/fleet/car_list.html:102
 msgid "No region"
 msgstr "بدون منطقة"
+
+#: maintenance/templates/maintenance/_request_list_results.html:56
+msgid "No requests match these filters."
+msgstr "لا توجد طلبات مطابقة."
 
 #: fleet/templates/fleet/_car_list_results.html:62
 msgid "No vehicles match these filters."
@@ -1114,7 +1207,7 @@ msgstr "فتح"
 msgid "Open maintenance"
 msgstr "صيانة مفتوحة"
 
-#: templates/partials/simple_form.html:16
+#: templates/partials/simple_form.html:17
 msgid "Open the current file"
 msgstr "فتح الملف الحالي"
 
@@ -1180,11 +1273,11 @@ msgstr "الطلبات المعلقة"
 msgid "Phone"
 msgstr "الهاتف"
 
-#: fleet/forms.py:18 fleet/forms.py:159 fleet/templates/fleet/_car_list_results.html:29
+#: fleet/forms.py:18 fleet/forms.py:159 fleet/templates/fleet/_car_list_results.html:29 maintenance/forms.py:76
 msgid "Photo"
 msgstr "الصورة"
 
-#: fleet/templates/fleet/accident_detail.html:28 fleet/templates/fleet/car_detail.html:104 fleet/templates/fleet/car_form.html:38 fleet/templates/fleet/car_handover_form.html:21 fleet/templates/fleet/car_return_form.html:20 fleet/templates/fleet/handover_detail.html:35
+#: fleet/templates/fleet/accident_detail.html:28 fleet/templates/fleet/car_detail.html:104 fleet/templates/fleet/car_form.html:38 fleet/templates/fleet/car_handover_form.html:21 fleet/templates/fleet/car_return_form.html:20 fleet/templates/fleet/handover_detail.html:35 maintenance/forms.py:24 maintenance/templates/maintenance/request_detail.html:91
 msgid "Photos"
 msgstr "الصور"
 
@@ -1199,6 +1292,10 @@ msgstr "اللوحة"
 #: fleet/forms.py:72
 msgid "Plate number"
 msgstr "رقم اللوحة"
+
+#: maintenance/templates/maintenance/request_list.html:20
+msgid "Plate, problem or request number"
+msgstr "اللوحة أو المشكلة أو رقم الطلب"
 
 #: fleet/templates/fleet/car_list.html:20
 msgid "Plate, type or brand"
@@ -1219,6 +1316,10 @@ msgstr "السابق"
 #: fleet/templates/fleet/car_detail.html:297 fleet/templates/fleet/handover_detail.html:13
 msgid "Print"
 msgstr "طباعة"
+
+#: maintenance/templates/maintenance/request_detail.html:30
+msgid "Print report"
+msgstr "طباعة التقرير"
 
 #: fleet/templates/fleet/car_detail.html:305
 msgid "Print return"
@@ -1266,6 +1367,10 @@ msgstr "خلف"
 msgid "Rear photo"
 msgstr "صورة الخلف"
 
+#: maintenance/forms.py:110 maintenance/templates/maintenance/request_detail.html:39
+msgid "Reason for rejection"
+msgstr "سبب الرفض"
+
 #: reports/templates/reports/dashboard.html:110
 msgid "Recent activity"
 msgstr "آخر النشاط"
@@ -1290,7 +1395,7 @@ msgstr "بيك أب مبرد"
 msgid "Reefer Truck"
 msgstr "شاحنة مبردة"
 
-#: fleet/forms.py:78 fleet/forms.py:128 fleet/templates/fleet/_branch_list_results.html:22 fleet/templates/fleet/_car_list_results.html:35 fleet/templates/fleet/branch_detail.html:27 fleet/templates/fleet/branch_list.html:32 fleet/templates/fleet/car_detail.html:64 fleet/templates/fleet/car_list.html:81 reports/templates/reports/dashboard.html:170
+#: fleet/forms.py:78 fleet/forms.py:128 fleet/templates/fleet/_branch_list_results.html:22 fleet/templates/fleet/_car_list_results.html:35 fleet/templates/fleet/branch_detail.html:27 fleet/templates/fleet/branch_list.html:32 fleet/templates/fleet/car_detail.html:64 fleet/templates/fleet/car_list.html:81 maintenance/templates/maintenance/_request_list_results.html:27 maintenance/templates/maintenance/request_detail.html:65 maintenance/templates/maintenance/request_list.html:30 reports/templates/reports/dashboard.html:170
 msgid "Region"
 msgstr "المنطقة"
 
@@ -1298,9 +1403,30 @@ msgstr "المنطقة"
 msgid "Registration"
 msgstr "تسجيل"
 
+#: maintenance/models.py:160 maintenance/templates/maintenance/request_detail.html:24 maintenance/templates/maintenance/request_reject.html:5
+msgid "Reject"
+msgstr "رفض"
+
+#: maintenance/templates/maintenance/request_reject.html:4
+msgid "Reject request"
+msgstr "رفض الطلب"
+
 #: maintenance/models.py:15 pending_requests/models.py:15 reports/templates/reports/dashboard.html:129
 msgid "Rejected"
 msgstr "مرفوض"
+
+#: maintenance/models.py:163 maintenance/templates/maintenance/request_detail.html:25 maintenance/templates/maintenance/request_reopen.html:6
+msgid "Reopen"
+msgstr "إعادة فتح"
+
+#: maintenance/templates/maintenance/request_reopen.html:4
+msgid "Reopen request"
+msgstr "إعادة فتح الطلب"
+
+#: maintenance/templates/maintenance/request_reopen.html:5
+#, python-format
+msgid "Reopen request %(request)s? It goes back to in progress."
+msgstr "هل تريد إعادة فتح الطلب %(request)s؟ سيعود إلى قيد التنفيذ."
 
 #: notifications/messages.py:16
 #, python-format
@@ -1311,15 +1437,28 @@ msgstr "بلاغ عبر رمز QR لـ %(target)s"
 msgid "Reports"
 msgstr "التقارير"
 
-#: fleet/templates/fleet/branch_detail.html:85 fleet/templates/fleet/car_detail.html:159
+#: fleet/templates/fleet/branch_detail.html:85 fleet/templates/fleet/car_detail.html:159 maintenance/templates/maintenance/_request_list_results.html:23
 msgid "Request"
 msgstr "الطلب"
+
+#: maintenance/templates/maintenance/request_completion_delete.html:5
+#, python-format
+msgid "Request %(request)s goes back to in progress. The completion notes and the photos added since completion are deleted."
+msgstr "سيعود الطلب %(request)s إلى قيد التنفيذ، وتُحذف ملاحظات الإكمال والصور المضافة منذ الإكمال."
+
+#: maintenance/templates/maintenance/request_detail.html:82
+msgid "Request created"
+msgstr "إنشاء الطلب"
+
+#: maintenance/templates/maintenance/_request_list_results.html:26 maintenance/templates/maintenance/request_detail.html:64
+msgid "Requester"
+msgstr "مقدم الطلب"
 
 #: project/navigation.py:53
 msgid "Requests"
 msgstr "الطلبات"
 
-#: fleet/templates/fleet/branch_list.html:8 fleet/templates/fleet/car_list.html:8
+#: fleet/templates/fleet/branch_list.html:8 fleet/templates/fleet/car_list.html:8 maintenance/templates/maintenance/request_list.html:8
 msgid "Results:"
 msgstr "النتائج:"
 
@@ -1351,7 +1490,7 @@ msgstr "صورة الجانب الأيمن"
 msgid "Safety Certificate"
 msgstr "شهادة سلامة"
 
-#: fleet/templates/fleet/car_accident_form.html:44 templates/partials/simple_form.html:19
+#: fleet/templates/fleet/car_accident_form.html:44 templates/partials/simple_form.html:20
 msgid "Save"
 msgstr "حفظ"
 
@@ -1367,7 +1506,7 @@ msgstr "نسخة ممسوحة أو صورة"
 msgid "Scratches and damage"
 msgstr "الخدوش والأضرار"
 
-#: fleet/templates/fleet/branch_list.html:17 fleet/templates/fleet/car_list.html:19
+#: fleet/templates/fleet/branch_list.html:17 fleet/templates/fleet/car_list.html:19 maintenance/templates/maintenance/request_list.html:19
 msgid "Search"
 msgstr "بحث"
 
@@ -1379,9 +1518,17 @@ msgstr "ابحث برقم اللوحة"
 msgid "Sedan"
 msgstr "سيدان"
 
+#: maintenance/templates/maintenance/request_create.html:5
+msgid "Send request"
+msgstr "إرسال الطلب"
+
 #: project/navigation.py:61
 msgid "Settings"
 msgstr "الإعدادات"
+
+#: maintenance/templates/maintenance/request_list.html:45
+msgid "Show completed requests"
+msgstr "عرض الطلبات المكتملة"
 
 #: fleet/templates/fleet/_image_compress_attrs.html:1
 msgid "Size: {size} KB"
@@ -1399,7 +1546,11 @@ msgstr "الترتيب حسب"
 msgid "Staff"
 msgstr "الموظفون"
 
-#: fleet/forms.py:77 fleet/templates/fleet/_car_list_results.html:32 fleet/templates/fleet/branch_detail.html:86 fleet/templates/fleet/car_detail.html:160 fleet/templates/fleet/car_list.html:46 reports/templates/reports/dashboard.html:124 reports/templates/reports/dashboard.html:141
+#: maintenance/models.py:161
+msgid "Start Progress"
+msgstr "بدء التنفيذ"
+
+#: fleet/forms.py:77 fleet/templates/fleet/_car_list_results.html:32 fleet/templates/fleet/branch_detail.html:86 fleet/templates/fleet/car_detail.html:160 fleet/templates/fleet/car_list.html:46 maintenance/forms.py:46 maintenance/templates/maintenance/_request_list_results.html:25 maintenance/templates/maintenance/request_list.html:23 reports/templates/reports/dashboard.html:124 reports/templates/reports/dashboard.html:141
 msgid "Status"
 msgstr "الحالة"
 
@@ -1436,6 +1587,26 @@ msgstr "تعذّرت معالجة الصورة. حاول مرة أخرى أو ا
 msgid "The QR code is not ready yet."
 msgstr "رمز QR غير جاهز بعد."
 
+#: maintenance/views.py:371
+msgid "The request was approved."
+msgstr "تمت الموافقة على الطلب."
+
+#: maintenance/views.py:410
+msgid "The request was completed."
+msgstr "تم إكمال الطلب."
+
+#: maintenance/views.py:363
+msgid "The request was deleted."
+msgstr "تم حذف الطلب."
+
+#: maintenance/views.py:384
+msgid "The request was rejected."
+msgstr "تم رفض الطلب."
+
+#: maintenance/views.py:422 maintenance/views.py:437
+msgid "The request was reopened."
+msgstr "أُعيد فتح الطلب."
+
 #: templates/partials/push_card.html:13
 msgid "They could not be turned on. Check the connection and try again."
 msgstr "تعذّر تفعيلها. تحقق من الاتصال وحاول مرة أخرى."
@@ -1448,9 +1619,17 @@ msgstr "هذا الشهر"
 msgid "This month by category"
 msgstr "هذا الشهر حسب الفئة"
 
+#: maintenance/views.py:373 maintenance/views.py:386
+msgid "This request was already handled."
+msgstr "سبق التعامل مع هذا الطلب."
+
 #: reports/templates/reports/dashboard.html:138
 msgid "Time"
 msgstr "الوقت"
+
+#: maintenance/forms.py:44
+msgid "Title"
+msgstr "العنوان"
 
 #: reports/templates/reports/dashboard.html:25
 msgid "Total vehicles"
@@ -1464,7 +1643,7 @@ msgstr "كرت تشغيل"
 msgid "Try again"
 msgstr "إعادة المحاولة"
 
-#: fleet/templates/fleet/_branch_list_results.html:47 fleet/templates/fleet/_car_list_results.html:63
+#: fleet/templates/fleet/_branch_list_results.html:47 fleet/templates/fleet/_car_list_results.html:63 maintenance/templates/maintenance/_request_list_results.html:57
 msgid "Try clearing some filters."
 msgstr "جرّب إزالة بعض عوامل التصفية."
 
@@ -1493,7 +1672,7 @@ msgstr "غير مقروء"
 msgid "Updated at %(time)s"
 msgstr "آخر تحديث %(time)s"
 
-#: fleet/templates/fleet/car_image_upload.html:5
+#: fleet/templates/fleet/car_image_upload.html:5 maintenance/templates/maintenance/image_upload.html:5
 msgid "Upload"
 msgstr "رفع"
 
@@ -1509,7 +1688,7 @@ msgstr "اسم المستخدم"
 msgid "Valid"
 msgstr "ساري"
 
-#: fleet/templates/fleet/_car_list_results.html:31 fleet/templates/fleet/car_form.html:16
+#: fleet/templates/fleet/_car_list_results.html:31 fleet/templates/fleet/car_form.html:16 maintenance/forms.py:43 maintenance/templates/maintenance/_request_list_results.html:24
 msgid "Vehicle"
 msgstr "المركبة"
 
@@ -1520,6 +1699,10 @@ msgstr "تسليم المركبة"
 #: fleet/templates/fleet/car_map.html:8
 msgid "Vehicle locations are not tracked yet."
 msgstr "لا يتم تتبع مواقع المركبات بعد."
+
+#: maintenance/templates/maintenance/request_list.html:7
+msgid "Vehicle maintenance requests"
+msgstr "طلبات صيانة المركبات"
 
 #: fleet/templates/fleet/car_map.html:5
 msgid "Vehicle map"
@@ -1549,7 +1732,7 @@ msgstr "حالة المركبة"
 msgid "Vehicle type"
 msgstr "نوع المركبة"
 
-#: fleet/templates/fleet/accident_detail.html:7 fleet/templates/fleet/car_accident_form.html:6 fleet/templates/fleet/car_detail.html:6 fleet/templates/fleet/car_document_detail.html:7 fleet/templates/fleet/car_form.html:7 fleet/templates/fleet/car_handover_form.html:6 fleet/templates/fleet/car_list.html:7 fleet/templates/fleet/car_return_form.html:6 fleet/templates/fleet/handover_detail.html:8 project/pwa.py:54 templates/partials/simple_form.html:6
+#: fleet/templates/fleet/accident_detail.html:7 fleet/templates/fleet/car_accident_form.html:6 fleet/templates/fleet/car_detail.html:6 fleet/templates/fleet/car_document_detail.html:7 fleet/templates/fleet/car_form.html:7 fleet/templates/fleet/car_handover_form.html:6 fleet/templates/fleet/car_list.html:7 fleet/templates/fleet/car_return_form.html:6 fleet/templates/fleet/handover_detail.html:8 project/pwa.py:54 templates/partials/simple_form.html:7
 msgid "Vehicles"
 msgstr "المركبات"
 
@@ -1588,6 +1771,10 @@ msgstr "غسيل"
 #: templates/Registration/login.html:48
 msgid "Welcome"
 msgstr "أهلاً بك"
+
+#: maintenance/forms.py:100 maintenance/templates/maintenance/request_detail.html:45
+msgid "What was done"
+msgstr "ما تم إنجازه"
 
 #: fleet/forms.py:75 fleet/templates/fleet/_car_list_results.html:34 fleet/templates/fleet/car_list.html:72
 msgid "Year"
