@@ -74,3 +74,14 @@ class MobileFeedTests(TestCase):
         self.act("mobile_action", request.pk, "complete")
         self.car.refresh_from_db()
         self.assertEqual(self.car.status, "assigned")
+
+    def test_mobile_pages_offer_notifications(self):
+        for name in ("mobile_central", "mobile_branch"):
+            with self.subTest(name), self.settings(WEBPUSH_ENABLED=True, WEBPUSH_VAPID_PUBLIC_KEY="test-key"):
+                resp = self.client.get(reverse(f"maintenance:{name}"))
+                self.assertContains(resp, "data-notifications-toggle")
+                self.assertContains(resp, 'data-public-key="test-key"')
+                self.assertContains(resp, "js/notifications.js")
+                self.assertContains(resp, 'name="csrf-token"')
+            with self.subTest(f"{name} without push"), self.settings(WEBPUSH_ENABLED=False):
+                self.assertNotContains(self.client.get(reverse(f"maintenance:{name}")), "data-push-card")

@@ -520,7 +520,7 @@ msgstr "تعديل المركبة"
 msgid "Email"
 msgstr "البريد الإلكتروني"
 
-#: templates/partials/notification_bell.html:42
+#: templates/partials/notification_bell.html:41
 msgid "Enable phone notifications"
 msgstr "تفعيل إشعارات الجوال"
 
@@ -1034,7 +1034,7 @@ msgstr "بدون منطقة"
 msgid "No vehicles match these filters."
 msgstr "لا توجد مركبات تطابق عوامل التصفية."
 
-#: templates/partials/install_card.html:9
+#: templates/partials/install_card.html:9 templates/partials/push_card.html:17
 msgid "Not now"
 msgstr "ليس الآن"
 
@@ -1049,6 +1049,10 @@ msgstr "لا يوجد ما يحتاج انتباهك الآن."
 #: notifications/apps.py:8 notifications/templates/notifications/list.html:6 project/navigation.py:70 templates/partials/notification_bell.html:5 templates/partials/notification_bell.html:13
 msgid "Notifications"
 msgstr "الإشعارات"
+
+#: templates/partials/push_card.html:8
+msgid "Notifications are off on this device"
+msgstr "الإشعارات غير مفعّلة على هذا الجهاز"
 
 #: templates/Registration/login.html:33
 msgid "Notifications on your phone when something needs you"
@@ -1089,6 +1093,10 @@ msgstr "قراءات عداد تنتظر أكثر من يوم"
 #: notifications/templates/notifications/list.html:32
 msgid "Older"
 msgstr "الأقدم"
+
+#: templates/partials/push_card.html:12
+msgid "On iPhone, open the Share menu, choose Add to Home Screen, then open CarFlow from its icon."
+msgstr "على iPhone، افتح قائمة المشاركة واختر «إضافة إلى الشاشة الرئيسية»، ثم افتح CarFlow من أيقونته."
 
 #: fleet/forms.py:414
 msgid "Only images and PDF files are allowed."
@@ -1403,6 +1411,10 @@ msgstr "الحالة والموقع"
 msgid "Status Change"
 msgstr "تغيير الحالة"
 
+#: templates/partials/push_card.html:11
+msgid "The browser blocks them. Allow notifications for this site in the browser settings, then reload the page."
+msgstr "المتصفح يمنعها. اسمح بالإشعارات لهذا الموقع من إعدادات المتصفح، ثم حدّث الصفحة."
+
 #: fleet/templates/fleet/handover_delete_confirm.html:5
 #, python-format
 msgid "The handover of %(plate)s on %(date)s and its photos will be deleted permanently. This cannot be undone."
@@ -1423,6 +1435,10 @@ msgstr "تعذّرت معالجة الصورة. حاول مرة أخرى أو ا
 #: fleet/templates/fleet/car_detail.html:97
 msgid "The QR code is not ready yet."
 msgstr "رمز QR غير جاهز بعد."
+
+#: templates/partials/push_card.html:13
+msgid "They could not be turned on. Check the connection and try again."
+msgstr "تعذّر تفعيلها. تحقق من الاتصال وحاول مرة أخرى."
 
 #: fleet/templates/fleet/car_detail.html:190
 msgid "This month"
@@ -1451,6 +1467,14 @@ msgstr "إعادة المحاولة"
 #: fleet/templates/fleet/_branch_list_results.html:47 fleet/templates/fleet/_car_list_results.html:63
 msgid "Try clearing some filters."
 msgstr "جرّب إزالة بعض عوامل التصفية."
+
+#: templates/partials/push_card.html:16
+msgid "Turn on"
+msgstr "تفعيل"
+
+#: templates/partials/push_card.html:10
+msgid "Turn them on to hear about requests even when CarFlow is closed."
+msgstr "فعّلها ليصلك خبر الطلبات حتى والتطبيق مغلق."
 
 #: reports/templates/reports/dashboard.html:117 reports/templates/reports/dashboard.html:139
 msgid "Type"
