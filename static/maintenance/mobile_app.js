@@ -1,671 +1,510 @@
+'use strict';
+
+/**
+ * Maintenance mobile app (central and branch pages).
+ *
+ * The list always mirrors the server: every load replaces the rows on screen
+ * (matched by id) instead of adding to them, so a request cannot show twice.
+ * All request text comes from people, including the public QR form, and is
+ * escaped before it goes into HTML.
+ */
 (function () {
-    if (!window.MM) return;
+  const MM = window.MM;
+  if (!MM) return;
 
-    var STATUS_META = {
-        new:        { label: "جديد",           tone: "bg-amber-50 text-amber-700 border-amber-200", dot: "bg-amber-500" },
-        approved:   { label: "معتمد",          tone: "bg-brand/10 text-brand border-brand/20", dot: "bg-brand" },
-        in_progress:{ label: "قيد التنفيذ",   tone: "bg-sky-50 text-sky-700 border-sky-200", dot: "bg-sky-500" },
-        completed:  { label: "مكتمل",          tone: "bg-emerald-50 text-emerald-700 border-emerald-200", dot: "bg-emerald-500" },
-        rejected:   { label: "مرفوض",          tone: "bg-rose-50 text-rose-700 border-rose-200", dot: "bg-rose-500" },
-    };
+  const TABS = ['incoming', 'active', 'completed'];
+  const POLL_MS = 5000;
 
-    var state = {
-        tab: getInitialTab(),
-        page: 1,
-        hasMore: true,
-        query: "",
-        loading: false,
-        detail: null,
-        cache: {},
-    };
+  const STATUS_META = {
+    new: { label: 'جديد', tone: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-500', tab: 'incoming' },
+    approved: { label: 'معتمد', tone: 'bg-brand/10 text-brand border-brand/20', dot: 'bg-brand', tab: 'active' },
+    in_progress: { label: 'قيد التنفيذ', tone: 'bg-sky-50 text-sky-700 border-sky-200', dot: 'bg-sky-500', tab: 'active' },
+    completed: { label: 'مكتمل', tone: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500', tab: 'completed' },
+    rejected: { label: 'مرفوض', tone: 'bg-rose-50 text-rose-700 border-rose-200', dot: 'bg-rose-500', tab: 'completed' },
+  };
 
-    function getInitialTab(){
-        var hash = (window.location.hash || "").replace("#/", "").trim();
-        if (["incoming","active","completed"].indexOf(hash) >= 0) return hash;
-        return "incoming";
+  const EMPTY_TEXT = {
+    incoming: 'لا توجد طلبات واردة حالياً.',
+    active: 'لا توجد طلبات نشطة حالياً.',
+    completed: 'لا توجد طلبات مكتملة حالياً.',
+  };
+
+  // Buttons for each status; the first is the main one.
+  const ACTIONS = {
+    new: ['approve', 'reject'],
+    approved: ['start', 'reject'],
+    in_progress: ['complete', 'details'],
+    completed: ['reopen', 'details'],
+    rejected: ['reopen', 'details'],
+  };
+  const ACTION_META = {
+    approve: { label: 'موافقة', icon: 'fa-check', cls: 'bg-emerald-600 text-white', done: 'تمت الموافقة على الطلب بنجاح.' },
+    reject: { label: 'رفض', icon: 'fa-ban', cls: 'bg-rose-600 text-white', done: 'تم رفض الطلب بنجاح.' },
+    start: { label: 'بدء التنفيذ', icon: 'fa-play', cls: 'bg-brand text-white', done: 'تم البدء بتنفيذ الطلب.' },
+    complete: { label: 'إكمال', icon: 'fa-check-double', cls: 'bg-emerald-600 text-white', done: 'تم تأكيد إكمال الصيانة بنجاح.' },
+    reopen: { label: 'إعادة فتح', icon: 'fa-rotate-right', cls: 'bg-brand text-white', done: 'تمت إعادة فتح الطلب.' },
+    details: { label: 'تفاصيل', icon: 'fa-eye', cls: 'border border-slate-200 text-slate-700 bg-white' },
+  };
+
+  const state = {
+    tab: tabFromHash(),
+    pages: 1,
+    hasMore: false,
+    query: '',
+    version: null,
+    loadId: 0, // only the newest load may touch the list
+    loading: false,
+    items: new Map(),
+    busy: new Set(), // ids with an action on its way to the server
+    detailId: null,
+    rejectItem: null,
+    completeItem: null,
+  };
+
+  const $ = (selector) => document.querySelector(selector);
+  const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+  const listEl = $('#feedList');
+
+  function tabFromHash() {
+    const name = window.location.hash.replace('#/', '').trim();
+    return TABS.includes(name) ? name : 'incoming';
+  }
+
+  function esc(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+  }
+
+  function formatDate(iso) {
+    if (!iso) return '—';
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return '—';
+    const pad = (number) => String(number).padStart(2, '0');
+    return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} · ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
+  const formatKm = (value) => `${Number(value || 0).toLocaleString('en-US')} كم`;
+  const statusMeta = (status) => STATUS_META[status] || STATUS_META.new;
+
+  function mapsUrl(target) {
+    const place = target.lat && target.lng ? `${target.lat},${target.lng}` : target.address;
+    return place ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` : '';
+  }
+
+  // ---------------------------------------------------------------- counters
+
+  function showCounts(counts) {
+    TABS.forEach((tab) => {
+      const count = counts[tab] || 0;
+      $$(`[data-tab-badge="${tab}"]`).forEach((badge) => {
+        badge.textContent = count;
+        badge.classList.toggle('hidden', count < 1);
+      });
+    });
+  }
+
+  function applyFeedState(response) {
+    state.version = response.version;
+    showCounts({
+      incoming: response.incoming_count,
+      active: response.active_count,
+      completed: response.completed_count,
+    });
+  }
+
+  // -------------------------------------------------------------------- feed
+
+  function fetchPage(page) {
+    const params = new URLSearchParams({ scope: MM.scope, tab: state.tab, page });
+    if (state.query) params.set('q', state.query);
+    return window.requestJson(`${MM.endpoints.feed}?${params}`);
+  }
+
+  /** Reload every page on screen and make the list match the answer. */
+  async function refresh({ quiet = false } = {}) {
+    const loadId = ++state.loadId;
+    state.loading = true;
+    if (!quiet) {
+      $('#feedEmpty').classList.add('hidden');
+      $('#feedStatus').classList.remove('hidden');
     }
-
-    function qs(name){ return document.querySelector(name); }
-    function qsa(name){ return Array.prototype.slice.call(document.querySelectorAll(name)); }
-
-    function formatDate(iso){
-        if(!iso) return "—";
-        try{
-            var d = new Date(iso);
-            if (isNaN(d.getTime())) return iso;
-            var pad = function(n){ return n < 10 ? "0"+n : ""+n; };
-            return d.getFullYear() + "/" + pad(d.getMonth()+1) + "/" + pad(d.getDate()) + " · " + pad(d.getHours()) + ":" + pad(d.getMinutes());
-        }catch(e){ return iso; }
+    try {
+      const pages = Array.from({ length: state.pages }, (_, index) => fetchPage(index + 1));
+      const responses = await Promise.all(pages);
+      if (loadId !== state.loadId) return;
+      state.hasMore = responses[responses.length - 1].has_more;
+      applyFeedState(responses[0]);
+      showItems(responses.flatMap((response) => response.items));
+    } catch (error) {
+      if (loadId === state.loadId && !quiet) window.toast(error.message, 'error');
+    } finally {
+      if (loadId === state.loadId) {
+        state.loading = false;
+        $('#feedStatus').classList.add('hidden');
+        loadMoreIfNeeded();
+      }
     }
+  }
 
-    function statusMeta(status){ return STATUS_META[status] || STATUS_META.new; }
-
-    function updateBadgeCounts(){
-        var inc = qs('[data-counter-role="counterIncoming"] [data-count]');
-        var act = qs('[data-counter-role="counterActive"] [data-count]');
-        var cmp = qs('[data-counter-role="counterCompleted"] [data-count]');
-        if(inc) inc.textContent = window.MM.incomingCount;
-        if(act) act.textContent = window.MM.activeCount;
-        if(cmp) cmp.textContent = window.MM.completedCount;
-        qsa('[data-tab-badge="incoming"]').forEach(function(el){
-            if(window.MM.incomingCount > 0){ el.textContent = window.MM.incomingCount; el.classList.remove("hidden"); } else { el.classList.add("hidden"); }
-        });
-        qsa('[data-tab-badge="active"]').forEach(function(el){
-            if(window.MM.activeCount > 0){ el.textContent = window.MM.activeCount; el.classList.remove("hidden"); } else { el.classList.add("hidden"); }
-        });
-        qsa('[data-tab-badge="completed"]').forEach(function(el){
-            if(window.MM.completedCount > 0){ el.textContent = window.MM.completedCount; el.classList.remove("hidden"); } else { el.classList.add("hidden"); }
-        });
+  async function loadMore() {
+    const loadId = ++state.loadId;
+    state.loading = true;
+    try {
+      const response = await fetchPage(state.pages + 1);
+      if (loadId !== state.loadId) return;
+      state.pages += 1;
+      state.hasMore = response.has_more;
+      showItems([...state.items.values(), ...response.items]);
+    } catch (error) {
+      if (loadId !== state.loadId) return;
+      state.hasMore = false; // stop retrying; the next refresh sets it again
+      window.toast(error.message, 'error');
+    } finally {
+      if (loadId === state.loadId) {
+        state.loading = false;
+        loadMoreIfNeeded();
+      }
     }
+  }
 
-    function setTab(tab){
-        if (state.tab === tab) return;
-        state.tab = tab;
-        state.page = 1;
-        state.hasMore = true;
-        qs('#feedList').innerHTML = "";
-        window.location.hash = "#/" + tab;
-        qsa('[data-tab-btn]').forEach(function(btn){
-            var active = btn.getAttribute('data-tab-btn') === tab;
-            if (active){ btn.setAttribute('data-tab-active','true'); } else { btn.removeAttribute('data-tab-active'); }
-            btn.classList.toggle('!text-slate-900', active);
-            btn.classList.toggle('!text-slate-500', !active);
-            btn.classList.toggle('bg-slate-100', active);
-        });
-        loadFeed(true);
+  function loadMoreIfNeeded() {
+    if (!state.hasMore || state.loading) return;
+    if ($('#feedSentinel').getBoundingClientRect().top < window.innerHeight + 400) loadMore();
+  }
+
+  /** Show exactly these items, in this order; unchanged cards are kept. */
+  function showItems(items) {
+    const oldCards = new Map(Array.from(listEl.children, (card) => [card.dataset.requestId, card]));
+    state.items = new Map(items.map((item) => [String(item.id), item]));
+    const cards = Array.from(state.items.values(), (item) => {
+      const content = JSON.stringify(item);
+      const old = oldCards.get(String(item.id));
+      if (old && old.content === content) return old;
+      const card = buildCard(item);
+      card.content = content;
+      return card;
+    });
+    const unchanged = cards.length === listEl.children.length
+      && cards.every((card, index) => card === listEl.children[index]);
+    if (!unchanged) listEl.replaceChildren(...cards);
+    showEmptyText();
+  }
+
+  function showEmptyText() {
+    $('#feedEmpty').classList.toggle('hidden', state.items.size > 0);
+    $('#feedEmptyText').textContent = state.query ? 'لا توجد نتائج مطابقة لكلمة البحث.' : EMPTY_TEXT[state.tab];
+  }
+
+  function removeItem(id) {
+    state.items.delete(String(id));
+    const card = Array.from(listEl.children).find((child) => child.dataset.requestId === String(id));
+    if (card) card.remove();
+    showEmptyText();
+  }
+
+  function clearAndLoad() {
+    state.pages = 1;
+    state.hasMore = false;
+    state.items.clear();
+    listEl.replaceChildren();
+    refresh();
+  }
+
+  function markTab() {
+    $$('[data-tab-btn]').forEach((button) => {
+      const active = button.dataset.tabBtn === state.tab;
+      button.dataset.tabActive = active;
+      button.setAttribute('aria-current', active ? 'page' : 'false');
+    });
+  }
+
+  function setTab(tab) {
+    if (state.tab === tab) return;
+    state.tab = tab;
+    window.location.hash = `#/${tab}`;
+    markTab();
+    window.scrollTo(0, 0);
+    clearAndLoad();
+  }
+
+  // ------------------------------------------------------------------- cards
+
+  function buildCard(item) {
+    const meta = statusMeta(item.status);
+    const target = item.target || {};
+    const icon = target.kind === 'branch' ? 'fa-store' : 'fa-car';
+    const photos = (item.images || []).length;
+    const card = document.createElement('li');
+    card.dataset.requestId = item.id;
+    card.className = 'rounded-xl bg-white border border-slate-200 overflow-hidden fade-in';
+    card.innerHTML = `
+      <article class="p-3 cursor-pointer">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold border ${meta.tone}">
+                <span class="h-1.5 w-1.5 rounded-full ${meta.dot}"></span><span>${meta.label}</span>
+              </span>
+              <span class="text-[11px] text-muted inline-flex items-center gap-1"><i class="fa-regular fa-clock text-[10px]"></i>${formatDate(item.created_at)}</span>
+            </div>
+            <h3 class="mt-1.5 font-semibold text-slate-900 line-clamp-2 text-[15px] leading-snug">${esc(item.title || 'طلب صيانة')}</h3>
+          </div>
+          <div class="shrink-0 h-8 w-8 rounded-lg bg-slate-100 text-brand inline-flex items-center justify-center"><i class="fa-solid ${icon} text-sm"></i></div>
+        </div>
+        <div class="mt-2 text-sm text-slate-700 line-clamp-2 leading-relaxed">${esc(item.description)}</div>
+        <div class="mt-2.5 flex items-center justify-between gap-2 text-xs">
+          <div class="min-w-0 flex items-center gap-1.5 text-slate-600">
+            <i class="fa-solid ${icon} text-muted text-[11px]"></i><span class="truncate font-medium">${esc(target.label || '—')}</span>
+          </div>
+          <div class="shrink-0 inline-flex items-center gap-2 text-muted">
+            ${photos ? `<span class="inline-flex items-center gap-1"><i class="fa-solid fa-camera text-[11px]"></i>${photos}</span>` : ''}
+            ${item.odometer ? `<span class="inline-flex items-center gap-1"><i class="fa-solid fa-gauge text-[11px]"></i>${formatKm(item.odometer)}</span>` : ''}
+          </div>
+        </div>
+      </article>
+      <div class="px-3 pb-3 flex items-stretch gap-2" data-feed-actions></div>`;
+    card.querySelector('article').addEventListener('click', () => openDetail(item));
+    showActions(card.querySelector('[data-feed-actions]'), item, ACTIONS[item.status] || []);
+    return card;
+  }
+
+  function showActions(container, item, names) {
+    container.replaceChildren(...names.map((name) => {
+      const meta = ACTION_META[name];
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.action = name;
+      button.dataset.itemId = item.id;
+      button.disabled = state.busy.has(String(item.id));
+      button.className = `flex-1 h-11 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1 disabled:opacity-50 ${meta.cls}`;
+      button.innerHTML = `<i class="fa-solid ${meta.icon}"></i><span>${meta.label}</span>`;
+      button.addEventListener('click', () => {
+        if (name === 'details') openDetail(item);
+        else if (name === 'reject') openReject(item);
+        else if (name === 'complete') openComplete(item);
+        else runAction(name, item);
+      });
+      return button;
+    }));
+  }
+
+  // ----------------------------------------------------------------- actions
+
+  function setBusy(id, busy) {
+    if (busy) state.busy.add(String(id));
+    else state.busy.delete(String(id));
+    $$('[data-action]').forEach((button) => {
+      if (button.dataset.itemId === String(id)) button.disabled = busy;
+    });
+  }
+
+  /** Send the action; on success the card leaves the tab at once. */
+  async function runAction(name, item, payload = {}) {
+    const id = String(item.id);
+    if (state.busy.has(id)) return false;
+    setBusy(id, true);
+    const endpoint = item.is_pending_report ? MM.endpoints.pendingAction : MM.endpoints.action;
+    const url = endpoint.replace('999999', item.is_pending_report ? item.pending_pk : id).replace('ACTIONX', name);
+    try {
+      const response = await window.requestJson(url, { method: 'POST', body: { scope: MM.scope, ...payload } });
+      state.loadId += 1; // drop a list that was requested before the action
+      const rejectedReport = response.item._pending_action_done === 'rejected';
+      if (rejectedReport || statusMeta(response.item.status).tab !== state.tab) removeItem(id);
+      if (state.detailId === id) closeDetail();
+      window.toast(ACTION_META[name].done, 'success');
+      return true;
+    } catch (error) {
+      if (error.status === 404) {
+        // Someone else handled it first.
+        state.loadId += 1;
+        removeItem(id);
+        if (state.detailId === id) closeDetail();
+        window.toast('تمت معالجة هذا الطلب من قبل.', 'error');
+        return true;
+      }
+      window.toast(error.message, 'error');
+      return false;
+    } finally {
+      setBusy(id, false);
+      refresh({ quiet: true });
     }
+  }
 
-    function loadFeed(reset){
-        if (state.loading) return Promise.resolve();
-        state.loading = true;
-        var statusEl = qs('#feedStatus');
-        var emptyEl = qs('#feedEmpty');
-        var listEl = qs('#feedList');
-        if (reset) listEl.innerHTML = "";
-        if ((state.page === 1 && !listEl.children.length)) statusEl.classList.remove('hidden');
-        var params = new URLSearchParams();
-        params.set('scope', window.MM.scope);
-        params.set('tab', state.tab);
-        params.set('page', state.page);
-        if (state.query) params.set('q', state.query);
-        return window.requestJson(window.MM.endpoints.feed + "?" + params.toString()).then(function(resp){
-            state.loading = false;
-            statusEl.classList.add('hidden');
-            if (!resp.ok){
-                window.toast(resp.message || "تعذّر تحميل الطلبات.", "error");
-                return;
-            }
-            state.hasMore = !!resp.has_more;
-            var items = resp.items || [];
-            items.forEach(function(item){
-                if (item && item.id) state.cache[item.id] = item;
-                appendItemCard(item);
-            });
-            var empty = !listEl.children.length;
-            emptyEl.classList.toggle('hidden', !empty);
-            var txt = qs('#feedEmptyText');
-            if (empty && txt){
-                txt.textContent = state.query
-                    ? "لا توجد نتائج مطابقة لكلمة البحث."
-                    : (state.tab === "incoming" ? "لا توجد طلبات واردة حالياً." :
-                       state.tab === "active"   ? "لا توجد طلبات نشطة حالياً." :
-                                                   "لا توجد طلبات مكتملة حالياً.");
-            }
-        }).catch(function(){
-            state.loading = false;
-            statusEl.classList.add('hidden');
-            window.toast("خطأ أثناء تحميل الطلبات.", "error");
-        });
+  // ------------------------------------------------------------ detail sheet
+
+  async function openDetail(item) {
+    const id = String(item.id);
+    state.detailId = id;
+    renderDetail(item);
+    $('#detailSheet').classList.remove('hidden');
+    if (item.is_pending_report) return;
+    try {
+      const response = await window.requestJson(`${MM.endpoints.detail.replace('999999', id)}?scope=${MM.scope}`);
+      if (state.detailId === id) renderDetail(response.item);
+    } catch (error) {
+      if (state.detailId === id) window.toast(error.message, 'error');
     }
+  }
 
-    function appendItemCard(item){
-        var listEl = qs('#feedList');
-        var li = document.createElement('li');
-        var meta = statusMeta(item.status);
-        var targetKindIcon = item.target && item.target.kind === "branch" ? "fa-store" : "fa-car";
-        var targetLabel = item.target && item.target.label ? item.target.label : "—";
-        var client = item.client || {};
+  function closeDetail() {
+    state.detailId = null;
+    $('#detailSheet').classList.add('hidden');
+  }
 
-        li.className = "rounded-xl bg-white border border-slate-200 overflow-hidden fade-in";
-        li.innerHTML =
-        '<article class="p-3">' +
-          '<div class="flex items-start justify-between gap-2">' +
-            '<div class="min-w-0 flex-1">' +
-              '<div class="flex flex-wrap items-center gap-2">' +
-                '<span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold border ' + meta.tone + '">' +
-                  '<span class="h-1.5 w-1.5 rounded-full ' + meta.dot + '"></span>' +
-                  '<span>' + meta.label + '</span>' +
-                '</span>' +
-                '<span class="text-[11px] text-muted inline-flex items-center gap-1">' +
-                    '<i class="fa-regular fa-clock text-[10px]"></i>' + formatDate(item.created_at) +
-                '</span>' +
-              '</div>' +
-              '<h3 class="mt-1.5 font-semibold text-slate-900 line-clamp-2 text-[15px] leading-snug">' + (item.title || "طلب صيانة") + '</h3>' +
-            '</div>' +
-            '<div class="shrink-0 h-8 w-8 rounded-lg bg-slate-100 text-brand inline-flex items-center justify-center">' +
-                '<i class="fa-solid ' + targetKindIcon + ' text-sm"></i>' +
-            '</div>' +
-          '</div>' +
-          '<div class="mt-2 text-sm text-slate-700 line-clamp-2 leading-relaxed">' + (item.description || "") + '</div>' +
-          '<div class="mt-2.5 flex items-center justify-between gap-2 text-xs">' +
-            '<div class="min-w-0 flex items-center gap-1.5 text-slate-600">' +
-              '<i class="fa-solid ' + targetKindIcon + ' text-muted text-[11px]"></i>' +
-              '<span class="truncate font-medium">' + targetLabel + '</span>' +
-            '</div>' +
-            '<div class="shrink-0 inline-flex items-center gap-2 text-muted">' +
-              (item.images && item.images.length ? '<span class="inline-flex items-center gap-1"><i class="fa-solid fa-camera text-[11px]"></i>'+ item.images.length +'</span>' : '') +
-              (item.odometer ? '<span class="inline-flex items-center gap-1"><i class="fa-solid fa-gauge text-[11px]"></i>' + (Number(item.odometer).toLocaleString("en-US")) + ' كم</span>' : '') +
-            '</div>' +
-          '</div>' +
-        '</article>' +
-        '<div class="px-3 pb-3 flex items-stretch gap-2" data-feed-actions></div>';
+  function setLink(link, href) {
+    if (href) link.href = href;
+    else link.removeAttribute('href');
+    link.classList.toggle('pointer-events-none', !href);
+    link.classList.toggle('opacity-50', !href);
+  }
 
-        li.setAttribute('data-request-id', item.id);
-        li.addEventListener('click', function(e){
-            if (e.target.closest('[data-action]')) return;
-            openDetail(item.id);
-        });
-        var actionsWrap = li.querySelector('[data-feed-actions]');
-        renderQuickActions(actionsWrap, item, true);
-        listEl.appendChild(li);
+  function showNote(wrap, textEl, text) {
+    $(wrap).classList.toggle('hidden', !text);
+    $(textEl).textContent = text || '';
+  }
+
+  function renderDetail(item) {
+    const meta = statusMeta(item.status);
+    const target = item.target || {};
+    const client = item.client || {};
+    const isBranch = target.kind === 'branch';
+
+    const badge = $('#detailStatusBadge');
+    badge.className = `inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold border ${meta.tone}`;
+    badge.firstElementChild.className = `h-2 w-2 rounded-full ${meta.dot}`;
+    $('[data-detail-status]').textContent = meta.label;
+    $('#detailTitle').textContent = item.title || 'طلب صيانة';
+
+    const facts = [['fa-regular fa-clock', `أنشئ في: ${formatDate(item.created_at)}`]];
+    if (item.approved_at) facts.push(['fa-solid fa-circle-check text-emerald-500', `اعتمد في: ${formatDate(item.approved_at)}`]);
+    if (item.completed_at) facts.push(['fa-solid fa-flag-checkered text-emerald-500', `أُكمل في: ${formatDate(item.completed_at)}`]);
+    if (item.days_in_maintenance) facts.push(['fa-solid fa-calendar-day', `مدّة الصيانة (أيام): ${item.days_in_maintenance}`]);
+    $('#detailMeta').innerHTML = facts
+      .map(([icon, text]) => `<span class="inline-flex items-center gap-1"><i class="${icon} text-[10px]"></i>${esc(text)}</span>`)
+      .join('');
+
+    const icon = $('#detailTargetIcon');
+    icon.className = `h-11 w-11 shrink-0 rounded-2xl bg-white border border-slate-200 flex items-center justify-center ${isBranch ? 'text-indigo-500' : 'text-brand'}`;
+    icon.firstElementChild.className = `fa-solid ${isBranch ? 'fa-store' : 'fa-car'} text-lg`;
+    $('#detailTargetLabel').textContent = [isBranch ? 'الفرع' : 'السيارة', target.region].filter(Boolean).join(' · ');
+    $('#detailTargetName').textContent = target.label || '—';
+    $('#detailTargetSub').textContent = [target.subtitle, target.department].filter(Boolean).join(' · ');
+    $('#detailClientName').textContent = client.name || '—';
+    $('#detailOdometer').textContent = item.odometer ? formatKm(item.odometer) : '—';
+    $('#detailDescription').textContent = item.description || 'لا يوجد وصف مفصّل.';
+
+    setLink($('#detailCallLink'), client.phone ? `tel:${client.phone}` : '');
+    setLink($('#detailMapsLink'), mapsUrl(target));
+    showNote('#detailRejectionWrap', '#detailRejectionReason', item.rejection_reason);
+    showNote('#detailCompletionWrap', '#detailCompletionComment', item.completion_comment);
+
+    const photos = item.images || [];
+    $('#detailImagesWrap').classList.toggle('hidden', !photos.length);
+    $('#detailImages').innerHTML = photos
+      .map((photo) => `<a href="${esc(photo.url)}" target="_blank" rel="noopener" class="aspect-square rounded-2xl overflow-hidden border border-slate-100 bg-slate-50 inline-block"><img src="${esc(photo.url)}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover"></a>`)
+      .join('');
+
+    showActions($('#detailActions'), item, (ACTIONS[item.status] || []).filter((name) => name !== 'details'));
+  }
+
+  // ------------------------------------------------------- reject / complete
+
+  const itemSubtitle = (item) => [item.title, item.target && item.target.label].filter(Boolean).join(' · ');
+
+  function openReject(item) {
+    state.rejectItem = item;
+    $('#rejectModalSubtitle').textContent = itemSubtitle(item);
+    $('#rejectReasonInput').value = '';
+    $('#rejectModal').classList.remove('hidden');
+    $('#rejectReasonInput').focus();
+  }
+
+  function closeReject() {
+    state.rejectItem = null;
+    $('#rejectModal').classList.add('hidden');
+  }
+
+  function openComplete(item) {
+    state.completeItem = item;
+    $('#completeModalSubtitle').textContent = itemSubtitle(item);
+    $('#completeCommentInput').value = item.completion_comment || '';
+    $('#completeModal').classList.remove('hidden');
+  }
+
+  function closeComplete() {
+    state.completeItem = null;
+    $('#completeModal').classList.add('hidden');
+  }
+
+  /** On failure the dialog stays open with the text the user typed. */
+  async function submitDialog(event, name, item, payload, button, close) {
+    event.preventDefault();
+    if (!item) return;
+    button.disabled = true;
+    const done = await runAction(name, item, payload);
+    button.disabled = false;
+    if (done) close();
+  }
+
+  // ------------------------------------------------------------ live updates
+
+  let pollTimer = null;
+
+  async function poll() {
+    if (state.loading || state.busy.size) return;
+    const loadId = state.loadId;
+    try {
+      const params = new URLSearchParams({ scope: MM.scope, counts_only: 1 });
+      const response = await window.requestJson(`${MM.endpoints.feed}?${params}`);
+      if (loadId === state.loadId && response.version !== state.version) refresh({ quiet: true });
+    } catch (error) {
+      // Offline for a moment: the next poll tries again.
     }
+  }
 
-    function renderQuickActions(container, item, compact){
-        container.innerHTML = "";
-        var primaryClass = compact
-            ? "flex-1 h-11 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1"
-            : "min-h-[52px] flex-1 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2";
-        if (item.status === "new"){
-            var approve = document.createElement('button');
-            approve.setAttribute('data-action', 'approve');
-            approve.className = primaryClass + " bg-emerald-600 text-white";
-            approve.innerHTML = '<i class="fa-solid fa-check"></i><span>موافقة</span>';
-            approve.addEventListener('click', function(ev){ ev.stopPropagation(); actionApprove(item.id); });
+  function setPolling(on) {
+    clearInterval(pollTimer);
+    pollTimer = on ? setInterval(poll, POLL_MS) : null;
+  }
 
-            var reject = document.createElement('button');
-            reject.setAttribute('data-action', 'reject');
-            reject.className = primaryClass + " bg-rose-600 text-white";
-            reject.innerHTML = '<i class="fa-solid fa-ban"></i><span>رفض</span>';
-            reject.addEventListener('click', function(ev){ ev.stopPropagation(); openRejectModal(item); });
+  // ------------------------------------------------------------------- start
 
-            container.appendChild(approve);
-            container.appendChild(reject);
-        } else if (item.status === "approved"){
-            var start = document.createElement('button');
-            start.setAttribute('data-action','start');
-            start.className = primaryClass + " bg-brand text-white";
-            start.innerHTML = '<i class="fa-solid fa-play"></i><span>بدء التنفيذ</span>';
-            start.addEventListener('click', function(ev){ ev.stopPropagation(); actionStart(item.id); });
+  $$('[data-tab-btn]').forEach((button) => button.addEventListener('click', () => setTab(button.dataset.tabBtn)));
+  window.addEventListener('hashchange', () => setTab(tabFromHash()));
 
-            var reject = document.createElement('button');
-            reject.setAttribute('data-action','reject');
-            reject.className = primaryClass + " border border-slate-200 text-rose-600 bg-white";
-            reject.innerHTML = '<i class="fa-solid fa-ban"></i><span>رفض</span>';
-            reject.addEventListener('click', function(ev){ ev.stopPropagation(); openRejectModal(item); });
+  let searchTimer = null;
+  $('#feedSearch').addEventListener('input', (event) => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      const query = event.target.value.trim();
+      if (query === state.query) return;
+      state.query = query;
+      clearAndLoad();
+    }, 320);
+  });
 
-            container.appendChild(start);
-            container.appendChild(reject);
-        } else if (item.status === "in_progress"){
-            var complete = document.createElement('button');
-            complete.setAttribute('data-action','complete');
-            complete.className = primaryClass + " bg-emerald-600 text-white";
-            complete.innerHTML = '<i class="fa-solid fa-check-double"></i><span>إكمال</span>';
-            complete.addEventListener('click', function(ev){ ev.stopPropagation(); openCompleteModal(item); });
+  $$('[data-detail-close], [data-detail-overlay]').forEach((el) => el.addEventListener('click', closeDetail));
+  $$('[data-reject-close], [data-reject-overlay]').forEach((el) => el.addEventListener('click', closeReject));
+  $$('[data-complete-close], [data-complete-overlay]').forEach((el) => el.addEventListener('click', closeComplete));
+  $('#rejectForm').addEventListener('submit', (event) => submitDialog(
+    event, 'reject', state.rejectItem, { reason: $('#rejectReasonInput').value.trim() }, $('#rejectSubmitBtn'), closeReject,
+  ));
+  $('#completeForm').addEventListener('submit', (event) => submitDialog(
+    event, 'complete', state.completeItem, { comment: $('#completeCommentInput').value.trim() }, $('#completeSubmitBtn'), closeComplete,
+  ));
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (state.rejectItem) closeReject();
+    else if (state.completeItem) closeComplete();
+    else if (state.detailId) closeDetail();
+  });
 
-            var details = document.createElement('button');
-            details.setAttribute('data-action','details');
-            details.className = primaryClass + " border border-slate-200 text-slate-700 bg-white";
-            details.innerHTML = '<i class="fa-solid fa-eye"></i><span>تفاصيل</span>';
-            details.addEventListener('click', function(ev){ ev.stopPropagation(); openDetail(item.id); });
-            container.appendChild(complete);
-            container.appendChild(details);
-        } else {
-            var reopen = document.createElement('button');
-            reopen.setAttribute('data-action','reopen');
-            reopen.className = primaryClass + " bg-brand text-white";
-            reopen.innerHTML = '<i class="fa-solid fa-rotate-right"></i><span>إعادة فتح</span>';
-            reopen.addEventListener('click', function(ev){ ev.stopPropagation(); actionReopen(item.id); });
+  window.addEventListener('scroll', loadMoreIfNeeded, { passive: true });
+  document.addEventListener('visibilitychange', () => {
+    setPolling(!document.hidden);
+    if (!document.hidden) poll();
+  });
 
-            var details = document.createElement('button');
-            details.setAttribute('data-action','details');
-            details.className = primaryClass + " border border-slate-200 text-slate-700 bg-white";
-            details.innerHTML = '<i class="fa-solid fa-eye"></i><span>تفاصيل</span>';
-            details.addEventListener('click', function(ev){ ev.stopPropagation(); openDetail(item.id); });
-            container.appendChild(reopen);
-            container.appendChild(details);
-        }
-    }
-
-    function openDetail(id){
-        var sheet = qs('#detailSheet');
-        if (!sheet) return;
-        sheet.classList.remove('hidden');
-        sheet.classList.add('flex');
-        if (isPendingId(id) && state.cache[id]){
-            var cached = state.cache[id];
-            qs('#detailTitle').textContent = cached.title || "طلب صيانة";
-            renderDetail(cached);
-            return Promise.resolve({ ok: true, item: cached });
-        }
-        var url = window.MM.endpoints.detail.replace('999999', id);
-        qs('#detailTitle').textContent = "جاري تحميل التفاصيل…";
-        return window.requestJson(url + "?scope=" + window.MM.scope).then(function(resp){
-            if (!resp.ok){
-                window.toast(resp.message || "تعذّر تحميل التفاصيل.", "error");
-                closeDetail();
-                return;
-            }
-            if (resp.item && resp.item.id) state.cache[resp.item.id] = resp.item;
-            renderDetail(resp.item);
-        });
-    }
-
-    function closeDetail(){
-        var sheet = qs('#detailSheet');
-        if (!sheet) return;
-        sheet.classList.add('hidden');
-        sheet.classList.remove('flex');
-        state.detail = null;
-    }
-
-    function renderDetail(item){
-        state.detail = item;
-        var meta = statusMeta(item.status);
-        var badge = qs('#detailStatusBadge');
-        badge.className = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold border " + meta.tone;
-        badge.querySelector('span:first-child').className = "h-2 w-2 rounded-full " + meta.dot;
-        qs('[data-detail-status]').textContent = meta.label;
-        qs('#detailTitle').textContent = item.title || "طلب صيانة";
-
-        var md = qs('#detailMeta');
-        md.innerHTML = "";
-        var items = [];
-        items.push('<span class="inline-flex items-center gap-1"><i class="fa-regular fa-clock text-[10px]"></i>أنشئ في: ' + formatDate(item.created_at) + '</span>');
-        if (item.approved_at) items.push('<span class="inline-flex items-center gap-1"><i class="fa-solid fa-circle-check text-[10px] text-emerald-500"></i>اعتمد في: ' + formatDate(item.approved_at) + '</span>');
-        if (item.completed_at) items.push('<span class="inline-flex items-center gap-1"><i class="fa-solid fa-flag-checkered text-[10px] text-emerald-500"></i>أُكمل في: ' + formatDate(item.completed_at) + '</span>');
-        items.push('<span class="inline-flex items-center gap-1"><i class="fa-solid fa-calendar-day text-[10px]"></i>مدّة الصيانة: ' + item.days_in_maintenance + ' يوم</span>');
-        md.innerHTML = items.join('');
-
-        var target = item.target || {};
-        var isBranch = target.kind === "branch";
-        var icon = qs('#detailTargetIcon');
-        icon.className = "h-11 w-11 shrink-0 rounded-2xl bg-white border border-slate-200 flex items-center justify-center " + (isBranch ? "text-indigo-500" : "text-brand");
-        icon.firstElementChild.className = "fa-solid " + (isBranch ? "fa-store text-lg" : "fa-car text-lg");
-        qs('#detailTargetLabel').textContent = (isBranch ? "الفرع" : "السيارة") + (target.region ? " · " + target.region : "");
-        qs('#detailTargetName').textContent = target.label || "—";
-        var sub = [];
-        if (target.subtitle) sub.push(target.subtitle);
-        if (target.department) sub.push(target.department);
-        if (item.odometer) sub.push("عداد: " + (Number(item.odometer).toLocaleString("en-US")) + " كم");
-        qs('#detailTargetSub').innerHTML = sub.map(function(t){ return '<span>' + t + '</span>'; }).join('<span class="text-slate-300">·</span>');
-
-        var client = item.client || {};
-        qs('#detailClientName').textContent = client.name || "—";
-        qs('#detailOdometer').textContent = (Number(item.odometer || 0).toLocaleString("en-US")) + " كم";
-
-        var call = qs('#detailCallLink');
-        if (client && client.phone){
-            call.href = "tel:" + client.phone;
-            call.classList.remove('pointer-events-none','opacity-50');
-        } else {
-            call.removeAttribute('href');
-            call.classList.add('pointer-events-none','opacity-50');
-        }
-        var maps = qs('#detailMapsLink');
-        var mapsUrl = window.buildMapsUrl(target);
-        if (mapsUrl){
-            maps.href = mapsUrl;
-            maps.classList.remove('pointer-events-none','opacity-50');
-        } else {
-            maps.removeAttribute('href');
-            maps.classList.add('pointer-events-none','opacity-50');
-        }
-
-        qs('#detailDescription').textContent = item.description || "لا يوجد وصف مفصّل.";
-
-        var rejWrap = qs('#detailRejectionWrap');
-        if (item.rejection_reason){
-            rejWrap.classList.remove('hidden');
-            qs('#detailRejectionReason').textContent = item.rejection_reason;
-        } else {
-            rejWrap.classList.add('hidden');
-        }
-        var compWrap = qs('#detailCompletionWrap');
-        if (item.completion_comment){
-            compWrap.classList.remove('hidden');
-            qs('#detailCompletionComment').textContent = item.completion_comment;
-        } else {
-            compWrap.classList.add('hidden');
-        }
-
-        var imgWrap = qs('#detailImagesWrap');
-        var images = qs('#detailImages');
-        images.innerHTML = "";
-        if (item.images && item.images.length){
-            imgWrap.classList.remove('hidden');
-            item.images.forEach(function(img){
-                var a = document.createElement('a');
-                a.href = img.url || "#";
-                a.target = "_blank";
-                a.rel = "noopener";
-                a.className = "aspect-square rounded-2xl overflow-hidden border border-slate-100 bg-slate-50 inline-block";
-                a.innerHTML = '<img src="' + (img.url || "") + '" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover" />';
-                images.appendChild(a);
-            });
-        } else {
-            imgWrap.classList.add('hidden');
-        }
-
-        renderQuickActions(qs('#detailActions'), item, false);
-    }
-
-    function updateItemAfterAction(item){
-        var badge = {
-            incoming: 'incomingCount',
-            active:   'activeCount',
-            completed:'completedCount',
-        };
-        var counterType = function(status){
-            if (status === 'new') return 'incoming';
-            if (status === 'approved' || status === 'in_progress') return 'active';
-            return 'completed';
-        };
-        var listEl = qs('#feedList');
-        var currentTab = state.tab;
-
-        var moved = item && item._moved_from_pending;
-        var pendingSourceId = item && item._pending_source_id;
-        var rejectedDone = item && item._pending_action_done === 'rejected';
-
-        var oldStatus = 'new';
-        if (state.detail){
-            oldStatus = state.detail.status;
-        } else if (moved || rejectedDone){
-            oldStatus = 'new';
-        } else {
-            oldStatus = item.status;
-        }
-        var newStatus = item.status;
-        var oldTab = counterType(oldStatus);
-        var newTab = counterType(newStatus);
-
-        if (moved || rejectedDone){
-            oldTab = 'incoming';
-            if (moved) newTab = counterType(newStatus);
-        }
-
-        if (oldTab !== newTab){
-            window.MM[badge[oldTab]] = Math.max(0, window.MM[badge[oldTab]] - 1);
-            window.MM[badge[newTab]] = (window.MM[badge[newTab]] || 0) + 1;
-        } else if (rejectedDone){
-            window.MM[badge[oldTab]] = Math.max(0, window.MM[badge[oldTab]] - 1);
-        }
-        updateBadgeCounts();
-
-        // Remove the source pending card if present
-        var removeIds = [];
-        if (pendingSourceId) removeIds.push(pendingSourceId);
-        if (rejectedDone) removeIds.push(item.id);
-
-        removeIds.forEach(function(rid){
-            var li = listEl.querySelector('[data-request-id="' + rid + '"]');
-            if (li) listEl.removeChild(li);
-        });
-
-        // If action moved item to active tab (approve), insert it only if we are currently in active tab
-        if (moved && currentTab === newTab){
-            appendItemCard(item);
-        } else if (!moved && !rejectedDone){
-            var li = listEl.querySelector('[data-request-id="' + item.id + '"]');
-            if (li){
-                if (oldTab === newTab && oldTab === currentTab){
-                    var next = li.nextSibling;
-                    var parent = li.parentElement;
-                    parent.removeChild(li);
-                    appendItemCard(item);
-                    var newLi = parent.querySelector('[data-request-id="' + item.id + '"]');
-                    if (newLi && next) parent.insertBefore(newLi, next);
-                } else if (oldTab === currentTab){
-                    listEl.removeChild(li);
-                }
-            }
-        }
-        if (state.detail){
-            var matchId = state.detail.id;
-            if (pendingSourceId && matchId === pendingSourceId) matchId = item.id;
-            if (state.detail.id === matchId){
-                if (rejectedDone) closeDetail();
-                else renderDetail(item);
-            }
-        }
-    }
-
-    function actionApprove(id){
-        return action('approve', id, {}, "تمت الموافقة على الطلب بنجاح.");
-    }
-    function actionStart(id){
-        return action('start', id, {}, "تم البدء بتنفيذ الطلب.");
-    }
-    function actionReopen(id){
-        return action('reopen', id, {}, "تمت إعادة فتح الطلب.");
-    }
-    function isPendingId(id){
-        return typeof id === 'string' && id.indexOf('pr-') === 0;
-    }
-    function extractPendingPk(id){
-        return String(id).replace(/^pr-/, '');
-    }
-    function action(name, id, payload, successMsg){
-        var url;
-        var bodyPk = id;
-        if (isPendingId(id)){
-            var pk = extractPendingPk(id);
-            url = window.MM.endpoints.pendingAction.replace('999999', pk).replace('ACTIONX', name);
-            bodyPk = pk;
-        } else {
-            url = window.MM.endpoints.action.replace('999999', id).replace('ACTIONX', name);
-        }
-        return window.requestJson(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(Object.assign({ scope: window.MM.scope }, payload || {})),
-        }).then(function(resp){
-            if (!resp.ok){
-                window.toast(resp.message || "تعذّر إجراء العملية.", "error");
-                return resp;
-            }
-            window.toast(successMsg || "تمت العملية بنجاح.", "success");
-            updateItemAfterAction(resp.item);
-            return resp;
-        });
-    }
-
-    function openRejectModal(item){
-        state._pendingActionItem = item;
-        var modal = qs('#rejectModal');
-        qs('#rejectModalSubtitle').textContent = (item.title || "") + (item.target && item.target.label ? " · " + item.target.label : "");
-        qs('#rejectReasonInput').value = "";
-        qs('#rejectReasonError').classList.add('hidden');
-        modal.classList.remove('hidden');
-        setTimeout(function(){ qs('#rejectReasonInput').focus(); }, 50);
-    }
-    function closeRejectModal(){
-        state._pendingActionItem = null;
-        qs('#rejectModal').classList.add('hidden');
-    }
-    function submitReject(ev){
-        if (ev) ev.preventDefault();
-        var reason = (qs('#rejectReasonInput').value || "").trim();
-        var item = state._pendingActionItem;
-        if (!item) return false;
-        qs('#rejectSubmitBtn').disabled = true;
-        action('reject', item.id, { reason: reason }, "تم رفض الطلب بنجاح.").then(function(){
-            qs('#rejectSubmitBtn').disabled = false;
-            closeRejectModal();
-        });
-        return false;
-    }
-
-    function openCompleteModal(item){
-        state._pendingCompleteItem = item;
-        var modal = qs('#completeModal');
-        qs('#completeModalSubtitle').textContent = (item.title || "") + (item.target && item.target.label ? " · " + item.target.label : "");
-        qs('#completeCommentInput').value = item.completion_comment || "";
-        modal.classList.remove('hidden');
-    }
-    function closeCompleteModal(){
-        state._pendingCompleteItem = null;
-        qs('#completeModal').classList.add('hidden');
-    }
-    function submitComplete(ev){
-        if (ev) ev.preventDefault();
-        var comment = (qs('#completeCommentInput').value || "").trim();
-        var item = state._pendingCompleteItem;
-        if (!item) return false;
-        qs('#completeSubmitBtn').disabled = true;
-        action('complete', item.id, { comment: comment }, "تم تأكيد إكمال الصيانة بنجاح.").then(function(){
-            qs('#completeSubmitBtn').disabled = false;
-            closeCompleteModal();
-        });
-        return false;
-    }
-
-    function bindEvents(){
-        qsa('[data-tab-btn]').forEach(function(btn){
-            btn.addEventListener('click', function(){
-                setTab(btn.getAttribute('data-tab-btn'));
-            });
-        });
-        var counters = qsa('[data-counter-role]');
-        counters.forEach(function(el){
-            var role = el.getAttribute('data-counter-role');
-            if (role === 'counterIncoming') el.addEventListener('click', function(){ setTab('incoming'); });
-            if (role === 'counterActive')   el.addEventListener('click', function(){ setTab('active'); });
-            if (role === 'counterCompleted')el.addEventListener('click', function(){ setTab('completed'); });
-            if (el.tagName.toLowerCase() === 'a') el.addEventListener('click', function(e){ e.preventDefault(); });
-        });
-        var input = qs('#feedSearch');
-        var debounce = null;
-        input.addEventListener('input', function(){
-            clearTimeout(debounce);
-            var val = (input.value || "").trim();
-            debounce = setTimeout(function(){
-                state.query = val;
-                state.page = 1;
-                state.hasMore = true;
-                qs('#feedList').innerHTML = "";
-                loadFeed(true);
-            }, 320);
-        });
-        var sheet = qs('#detailSheet');
-        sheet.querySelector('[data-detail-close]').addEventListener('click', closeDetail);
-        sheet.querySelector('[data-detail-overlay]').addEventListener('click', closeDetail);
-
-        var rej = qs('#rejectModal');
-        rej.querySelector('[data-reject-close]').addEventListener('click', closeRejectModal);
-        rej.querySelector('[data-reject-overlay]').addEventListener('click', closeRejectModal);
-        qs('#rejectForm').addEventListener('submit', submitReject);
-
-        var cmp = qs('#completeModal');
-        cmp.querySelector('[data-complete-close]').addEventListener('click', closeCompleteModal);
-        cmp.querySelector('[data-complete-overlay]').addEventListener('click', closeCompleteModal);
-        qs('#completeForm').addEventListener('submit', submitComplete);
-
-        window.addEventListener('hashchange', function(){
-            var t = getInitialTab();
-            if (t !== state.tab) setTab(t);
-        });
-        document.addEventListener('keydown', function(e){
-            if (e.key === "Escape"){
-                if (!qs('#rejectModal').classList.contains('hidden')) return closeRejectModal();
-                if (!qs('#completeModal').classList.contains('hidden')) return closeCompleteModal();
-                if (!qs('#detailSheet').classList.contains('hidden')) return closeDetail();
-            }
-        });
-
-        // Infinite scroll
-        var io;
-        if ('IntersectionObserver' in window){
-            io = new IntersectionObserver(function(entries){
-                entries.forEach(function(en){
-                    if (en.isIntersecting && state.hasMore && !state.loading){
-                        state.page = state.page + 1;
-                        loadFeed(false);
-                    }
-                });
-            }, { rootMargin: "400px 0px" });
-            var sentinel = qs('#feedSentinel');
-            if (sentinel) io.observe(sentinel);
-        } else {
-            qs('#feed').addEventListener('scroll', function(){
-                var el = qs('#feed');
-                if (el.scrollTop + el.clientHeight + 320 >= el.scrollHeight && state.hasMore && !state.loading){
-                    state.page += 1;
-                    loadFeed(false);
-                }
-            });
-        }
-    }
-
-    var pollingTimer = null;
-    function startRealtimeSync(){
-        stopRealtimeSync();
-        pollingTimer = setInterval(function(){
-            try {
-                var params = new URLSearchParams();
-                params.set('scope', window.MM.scope);
-                params.set('tab', state.tab);
-                params.set('page', '1');
-                params.set('counts_only', '1');
-                fetch(window.MM.endpoints.feed + "?" + params.toString(), {
-                    method: 'GET',
-                    credentials: 'same-origin',
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                }).then(function(r){ if (!r.ok) throw new Error(); return r.json(); })
-                .then(function(resp){
-                    if (!resp.ok) return;
-                    var ic = typeof resp.incoming_count === 'number' ? resp.incoming_count : null;
-                    var ac = typeof resp.active_count === 'number' ? resp.active_count : null;
-                    var cc = typeof resp.completed_count === 'number' ? resp.completed_count : null;
-                    var changed = false;
-                    if (ic !== null && ic !== window.MM.incomingCount){ window.MM.incomingCount = ic; changed = true; }
-                    if (ac !== null && ac !== window.MM.activeCount){ window.MM.activeCount = ac; changed = true; }
-                    if (cc !== null && cc !== window.MM.completedCount){ window.MM.completedCount = cc; changed = true; }
-                    if (changed) updateBadgeCounts();
-                    // If we are on page 1, also sync visible feed items (add new / remove stale) when tab counts diverge
-                    if (state.page === 1 && changed) {
-                        loadFeed(false);
-                    }
-                }).catch(function(){});
-            } catch(e){}
-        }, 5000);
-    }
-    function stopRealtimeSync(){
-        if (pollingTimer){ clearInterval(pollingTimer); pollingTimer = null; }
-    }
-
-    function init(){
-        updateBadgeCounts();
-        // Set initial active tab style
-        qsa('[data-tab-btn]').forEach(function(btn){
-            var active = btn.getAttribute('data-tab-btn') === state.tab;
-            if (active){ btn.setAttribute('data-tab-active','true'); } else { btn.removeAttribute('data-tab-active'); }
-            btn.classList.toggle('!text-slate-900', active);
-            btn.classList.toggle('!text-slate-500', !active);
-            btn.classList.toggle('bg-slate-100', active);
-        });
-        bindEvents();
-        loadFeed(true);
-        startRealtimeSync();
-        document.addEventListener('visibilitychange', function(){
-            if (document.hidden){ stopRealtimeSync(); }
-            else { startRealtimeSync(); loadFeed(false); }
-        });
-    }
-
-    if (document.readyState === 'loading'){
-        document.addEventListener('DOMContentLoaded', init);
-    } else {
-        init();
-    }
+  markTab();
+  refresh();
+  setPolling(true);
 })();

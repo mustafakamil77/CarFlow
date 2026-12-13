@@ -7,7 +7,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.files.base import ContentFile
 from django.db import transaction
-from django.db.models import Q, Count
+from django.db.models import Count, Max, Q
 from django.http import JsonResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -369,6 +369,33 @@ def _build_base_queryset(user, *, scope):
     )
 
 
+def _feed_state(user, *, scope):
+    """Tab counts, plus a version that changes whenever any request does.
+
+    The mobile app polls this and reloads its list only on a new version.
+    """
+    totals = _build_base_queryset(user, scope=scope).order_by().aggregate(
+        incoming=Count("id", filter=Q(status__in=_get_status_filter("incoming"))),
+        active=Count("id", filter=Q(status__in=_get_status_filter("active"))),
+        completed=Count("id", filter=Q(status__in=_get_status_filter("completed"))),
+        last_change=Max("updated_at"),
+    )
+    pending = _build_pending_qs(user, scope=scope).order_by().aggregate(total=Count("id"), last=Max("id"))
+    last_change = totals["last_change"].isoformat() if totals["last_change"] else ""
+    return {
+        "incoming_count": totals["incoming"] + pending["total"],
+        "active_count": totals["active"],
+        "completed_count": totals["completed"],
+        "version": "|".join(
+            str(part)
+            for part in (
+                totals["incoming"], totals["active"], totals["completed"], last_change,
+                pending["total"], pending["last"] or 0,
+            )
+        ),
+    }
+
+
 def _get_status_filter(tab):
     if tab == "incoming":
         return ["new"]
@@ -401,16 +428,7 @@ class CentralMaintenanceMobileView(LoginRequiredMixin, TemplateView):
         )
         ctx["user_name_json"] = json.dumps(ctx["user_name"], ensure_ascii=False)
         ctx["scope"] = "central"
-        base_qs = _build_base_queryset(self.request.user, scope="central")
-        pending_qs = _build_pending_qs(self.request.user, scope="central")
-        summary = base_qs.aggregate(
-            incoming=Count("id", filter=Q(status="new")),
-            active=Count("id", filter=Q(status__in=["approved", "in_progress"])),
-            completed=Count("id", filter=Q(status__in=["completed", "rejected"])),
-        )
-        ctx["incoming_count"] = int(summary["incoming"] or 0) + pending_qs.count()
-        ctx["active_count"] = int(summary["active"] or 0)
-        ctx["completed_count"] = int(summary["completed"] or 0)
+        ctx.update(_feed_state(self.request.user, scope="central"))
         return ctx
 
 
@@ -436,16 +454,7 @@ class BranchMaintenanceMobileView(LoginRequiredMixin, TemplateView):
         )
         ctx["user_name_json"] = json.dumps(ctx["user_name"], ensure_ascii=False)
         ctx["scope"] = "branch"
-        base_qs = _build_base_queryset(self.request.user, scope="branch")
-        pending_qs = _build_pending_qs(self.request.user, scope="branch")
-        summary = base_qs.aggregate(
-            incoming=Count("id", filter=Q(status="new")),
-            active=Count("id", filter=Q(status__in=["approved", "in_progress"])),
-            completed=Count("id", filter=Q(status__in=["completed", "rejected"])),
-        )
-        ctx["incoming_count"] = int(summary["incoming"] or 0) + pending_qs.count()
-        ctx["active_count"] = int(summary["active"] or 0)
-        ctx["completed_count"] = int(summary["completed"] or 0)
+        ctx.update(_feed_state(self.request.user, scope="branch"))
         return ctx
 
 
@@ -474,16 +483,14 @@ class MaintenanceRequestsFeedAPI(LoginRequiredMixin, View):
             tab = "incoming"
         q = (request.GET.get("q") or "").strip()
 
+        # Read before the rows: if something changes in between, the next poll
+        # sees a newer version and reloads.
+        feed_state = _feed_state(user, scope=scope)
+        if request.GET.get("counts_only") == "1":
+            return JsonResponse({"ok": True, **feed_state})
+
         qs = _build_base_queryset(request.user, scope=scope)
         pending_qs = _build_pending_qs(request.user, scope=scope)
-        base_qs_all = _build_base_queryset(request.user, scope=scope)
-        pending_qs_all = _build_pending_qs(request.user, scope=scope)
-
-        incoming_count = (
-            base_qs_all.filter(status__in=_get_status_filter("incoming")).count() + pending_qs_all.count()
-        )
-        active_count = base_qs_all.filter(status__in=_get_status_filter("active")).count()
-        completed_count = base_qs_all.filter(status__in=_get_status_filter("completed")).count()
 
         statuses = _get_status_filter(tab)
         if statuses:
@@ -530,15 +537,13 @@ class MaintenanceRequestsFeedAPI(LoginRequiredMixin, View):
                 "has_more": has_more,
                 "count": len(data),
                 "items": data,
-                "incoming_count": incoming_count,
-                "active_count": active_count,
-                "completed_count": completed_count,
+                **feed_state,
             })
 
         # Incoming tab = merge PendingMaintenanceReport rows + real MaintenanceRequest rows,
         # then sort chronologically newest first, then apply pagination over the merged list.
-        pending_limit = page * PAGE_SIZE
-        real_limit = page * PAGE_SIZE
+        # One extra row from each source, so has_more is right when only one has more.
+        pending_limit = real_limit = page * PAGE_SIZE + 1
         pending_batch = [_serialize_pending_report(x) for x in list(pending_qs[:pending_limit])]
         real_batch = [_serialize_request(x) for x in list(qs[:real_limit])]
         merged = sorted(
@@ -558,9 +563,7 @@ class MaintenanceRequestsFeedAPI(LoginRequiredMixin, View):
             "has_more": has_more,
             "count": len(paged),
             "items": paged,
-            "incoming_count": incoming_count,
-            "active_count": active_count,
-            "completed_count": completed_count,
+            **feed_state,
         })
 
 
@@ -740,13 +743,14 @@ class MaintenanceActionAPI(LoginRequiredMixin, View):
             req.rejection_reason = ""
             req.rejected_by = None
             req.rejected_at = None
-            req.save()
             if req.car_id and req.car:
                 if req.car.status not in {"maintenance", "inactive"}:
-                    if not req.previous_car_status:
-                        req.previous_car_status = req.car.status
+                    # The status to restore is the current one, not the one
+                    # from before the first time the request was opened.
+                    req.previous_car_status = req.car.status
                     req.car.status = "maintenance"
                     req.car.save(update_fields=["status"])
+            req.save()
             MaintenanceActionAudit.objects.create(
                 request=req,
                 action="reopen",
@@ -804,6 +808,7 @@ class PendingMaintenanceActionAPI(LoginRequiredMixin, View):
                 )
                 if pending.car.status not in {"maintenance", "inactive"}:
                     maintenance_request.previous_car_status = pending.car.status
+                    maintenance_request.save(update_fields=["previous_car_status"])
                     pending.car.status = "maintenance"
                     pending.car.save(update_fields=["status"])
             else:
